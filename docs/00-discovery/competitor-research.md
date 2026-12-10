@@ -3,9 +3,9 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Mã | HM-DISC-002 |
-| Phiên bản | 1.0 — Approved |
+| Phiên bản | 1.1 — Approved |
 | Ngày | 10/12/2026 |
-| Trạng thái | Người dùng đã duyệt định hướng nghiên cứu |
+| Trạng thái | Đã phê duyệt định hướng — 10/12/2026 |
 | Vị trí | docs/00-discovery/competitor-research.md |
 
 ## 1. Mục tiêu và phương pháp
@@ -22,7 +22,7 @@
 | [CalSnap](https://calsnap.asia/vi) | Ảnh, giọng nói, nhật ký, nước, cân nặng | Cao |
 
 ## 3. Ma trận
-Có = tính năng ghi nhận từ mô tả công khai trong nghiên cứu trước; ? = chưa xác minh; KH = kế hoạch, chưa triển khai.
+Có = tính năng ghi nhận từ mô tả công khai trong nghiên cứu trước; ? = chưa xác minh (Pending Validation); KH = kế hoạch, chưa triển khai. Lưu ý: CaloCalo và CalSnap chưa đưa vào ma trận này và các ô `?` giữ nguyên trạng thái Pending Validation, không tự suy diễn.
 
 | Tính năng | Wao | the Meal | Eatsy | Calies | HealthMate |
 |---|---|---|---|---|---|
@@ -45,7 +45,13 @@ Có = tính năng ghi nhận từ mô tả công khai trong nghiên cứu trư�
 Không khẳng định các USP là độc nhất. Nhận diện món Việt qua ảnh đã có đối thủ triển khai.
 
 ## 5. Phạm vi và kiểm chứng
-MVP ưu tiên nhật ký dinh dưỡng, hồ sơ sức khỏe, tính toán, quét ảnh có xác nhận và chatbot thông tin cơ bản. RAG chuyên sâu, ngân sách, Mobile để sau. Đề xuất trải nghiệm các đối thủ với cùng một bộ món ăn, so sánh thao tác chỉnh khẩu phần, nguồn số liệu, quyền riêng tư và chi phí; khảo sát 5–10 người trưởng thành Việt Nam. Không dùng dữ liệu sức khỏe thật khi thử nghiệm AI. Chưa có kết quả kiểm chứng.
+MVP giữ nguyên phạm vi F01–F09 theo D07 (F01 Authentication & Authorization, F02 Health Profile, F03 Health Calculator, F04 Vietnamese Food Database, F05 AI Food Scanner có xác nhận, F06 Nutrition Diary, F07 Weight Tracking, F08 Health Dashboard và F09 AI Health Assistant triển khai sau khi F01–F08 ổn định và chỉ mở công khai khi đạt safety gate). RAG chuyên sâu, thực đơn ngân sách VNĐ và Mobile để sau. Đề xuất trải nghiệm các đối thủ với cùng một bộ món ăn, so sánh thao tác chỉnh khẩu phần, nguồn số liệu, quyền riêng tư và chi phí; dự kiến khảo sát 5–10 người trưởng thành Việt Nam (Pending Validation — chưa thực hiện, không tự tạo kết quả khảo sát). Không dùng dữ liệu sức khỏe thật khi thử nghiệm AI.
 
 ## 6. Hướng dẫn agent và nghiệm thu
-Không sao chép giao diện, nội dung hoặc dữ liệu độc quyền; không tự mở rộng MVP. Các liên kết ở mục 2 là nguồn tham khảo từ D02; các mức cạnh tranh là nhận định định tính. Phê duyệt tài liệu không đồng nghĩa với xác nhận tính năng đối thủ hoặc độ chính xác AI. D02 được người dùng duyệt ngày 10/12/2026; chuyển D03. Chưa commit hoặc cập nhật Trello/Excel.
+Không sao chép giao diện, nội dung hoặc dữ liệu độc quyền; không tự mở rộng MVP. Các liên kết ở mục 2 là nguồn tham khảo từ D02; các mức cạnh tranh là nhận định định tính. Trạng thái `Approved` chỉ thể hiện định hướng được Project Owner chấp thuận ngày 10/12/2026, không đồng nghĩa với xác nhận tính năng đối thủ, kết quả khảo sát, độ chính xác AI hay tuân thủ pháp lý.
+
+## Lịch sử thay đổi
+| Phiên bản | Ngày | Nội dung thay đổi |
+|---|---|---|
+| 1.0 | 10/12/2026 | Phê duyệt định hướng nghiên cứu đối thủ (HM-DISC-002). |
+| 1.1 | 10/12/2026 | Đồng bộ phạm vi MVP F01–F09 theo D07; ghi rõ trạng thái Pending Validation cho ma trận đối thủ và kế hoạch khảo sát 5–10 người dùng; bổ sung lịch sử thay đổi. |
