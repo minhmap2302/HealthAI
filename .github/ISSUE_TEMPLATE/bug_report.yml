@@ -1,0 +1,68 @@
+name: Bug Report
+description: Báo cáo lỗi chức năng, giao diện, tài liệu hoặc kiểm thử (không dùng cho lỗ hổng bảo mật)
+title: "[BUG] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Cảnh báo Bảo mật & Quyền riêng tư:** Repository này là **Public**. Tuyệt đối **không** đăng secrets, API keys, token, dữ liệu cá nhân (PII) hoặc dữ liệu sức khỏe thật vào Issue. Nếu đây là lỗ hổng bảo mật hoặc sự cố quyền riêng tư, vui lòng xem `SECURITY.md` để báo cáo riêng tư.
+  - type: input
+    id: task_or_feature
+    attributes:
+      label: Chức năng / Task liên quan
+      placeholder: "F05 — AI Food Scanner / HM-XXX-000"
+    validations:
+      required: false
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Mức độ ưu tiên / Ảnh hưởng
+      options:
+        - "P0 — Critical / Blocker"
+        - "P1 — High"
+        - "P2 — Medium"
+        - "P3 — Low"
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Môi trường xảy ra lỗi
+      description: Hệ điều hành, trình duyệt, nhánh Git / commit SHA, môi trường (Local G0 / Demo G1).
+      placeholder: "Windows 11, Chrome, branch main, commit ..."
+    validations:
+      required: true
+  - type: textarea
+    id: steps_to_reproduce
+    attributes:
+      label: Các bước tái hiện (chỉ dùng dữ liệu giả lập)
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected_behavior
+    attributes:
+      label: Kết quả kỳ vọng (Expected Behavior)
+    validations:
+      required: true
+  - type: textarea
+    id: actual_behavior
+    attributes:
+      label: Kết quả thực tế (Actual Behavior)
+      description: Dán thông báo lỗi đã loại bỏ hoàn toàn secrets, token và dữ liệu cá nhân.
+    validations:
+      required: true
+  - type: checkboxes
+    id: security_privacy_confirm
+    attributes:
+      label: Xác nhận Bảo mật & Quyền riêng tư
+      options:
+        - label: Tôi xác nhận nội dung báo lỗi và log đính kèm không chứa secrets, PII hoặc dữ liệu sức khỏe thật.
+          required: true
+        - label: Tôi xác nhận đây không phải lỗ hổng bảo mật cần báo cáo riêng tư theo SECURITY.md.
+          required: true
