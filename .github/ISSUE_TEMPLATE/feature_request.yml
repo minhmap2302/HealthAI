@@ -1,0 +1,69 @@
+name: Feature Request
+description: Đề xuất tính năng mới hoặc mở rộng gắn với phạm vi MVP (F01–F09) hoặc backlog V2/V3
+title: "[FEAT] "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Cảnh báo Bảo mật & Quyền riêng tư:** Repository này là **Public**. Tuyệt đối **không** đăng secrets, API keys, token, thông tin cá nhân (PII) hoặc dữ liệu sức khỏe thật vào Issue.
+  - type: input
+    id: task_id
+    attributes:
+      label: Task ID / Trello Card
+      description: Mã task (ví dụ HM-F06-001) hoặc liên kết thẻ Trello nếu có.
+      placeholder: "HM-XXX-000 / N/A"
+    validations:
+      required: false
+  - type: dropdown
+    id: scope_bucket
+    attributes:
+      label: Phạm vi chức năng liên quan
+      description: Chọn nhóm chức năng MVP (F01–F09) hoặc backlog giai đoạn sau (V2/V3).
+      options:
+        - "F01 — Authentication & Authorization"
+        - "F02 — Health Profile"
+        - "F03 — Health Calculator"
+        - "F04 — Vietnamese Food Database"
+        - "F05 — AI Food Scanner"
+        - "F06 — Nutrition Diary"
+        - "F07 — Weight Tracking"
+        - "F08 — Health Dashboard"
+        - "F09 — AI Health Assistant (sau F01–F08 & safety gate)"
+        - "Cross-cutting — Consent, Privacy, Security, Quota"
+        - "Backlog V2 (RAG y khoa, thực đơn ngân sách, YOLO, mã vạch)"
+        - "Backlog V3 (Mobile React Native/Expo, thông báo, thiết bị sức khỏe)"
+    validations:
+      required: true
+  - type: textarea
+    id: problem_and_goal
+    attributes:
+      label: Bài toán & Mục tiêu nghiệp vụ
+      description: Mô tả ngắn gọn vấn đề cần giải quyết và giá trị mang lại cho người dùng.
+    validations:
+      required: true
+  - type: textarea
+    id: spec_reference
+    attributes:
+      label: Tài liệu / Specification tham chiếu
+      description: Dẫn chiếu mục liên quan trong docs/00-discovery/ hoặc tài liệu BA/Requirements/System Design.
+      placeholder: "docs/00-discovery/feasibility-report.md#..."
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria đề xuất
+      description: Tiêu chí nghiệm thu cụ thể, kiểm thử được (chờ Project Owner phê duyệt).
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety_privacy_confirm
+    attributes:
+      label: Xác nhận Bảo mật, Quyền riêng tư & Phạm vi
+      options:
+        - label: Tôi xác nhận nội dung Issue không chứa secrets, PII hoặc dữ liệu sức khỏe thật.
+          required: true
+        - label: Tôi hiểu rằng đề xuất không thuộc F01–F09 sẽ chỉ được đưa vào backlog và cần Project Owner phê duyệt.
+          required: true

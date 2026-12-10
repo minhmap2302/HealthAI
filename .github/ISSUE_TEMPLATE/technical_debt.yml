@@ -1,0 +1,56 @@
+name: Technical Debt
+description: Ghi nhận nợ kỹ thuật, điểm cần tối ưu kiến trúc/kiểm thử/tài liệu để xử lý có kiểm soát
+title: "[TECH-DEBT] "
+labels:
+  - tech-debt
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Cảnh báo Bảo mật & Quyền riêng tư:** Repository này là **Public**. Tuyệt đối **không** đăng secrets, API keys, token, PII hoặc dữ liệu sức khỏe thật vào Issue.
+  - type: input
+    id: affected_area
+    attributes:
+      label: Khu vực / Module bị ảnh hưởng
+      placeholder: "Backend NutritionService / .agents/hooks / Docs"
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Mức độ ưu tiên
+      options:
+        - "P0 — Bắt buộc xử lý trước Release Gate kế tiếp"
+        - "P1 — Cao (nên xử lý sớm)"
+        - "P2 — Trung bình"
+        - "P3 — Thấp (backlog)"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Mô tả nợ kỹ thuật
+      description: Nêu rõ vấn đề hiện tại và đường dẫn file/mục liên quan.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Tác động (Impact)
+      description: Ảnh hưởng đến bảo mật, độ tin cậy, hiệu năng, khả năng bảo trì hoặc chi phí vận hành.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: Giải pháp đề xuất (Proposed Solution)
+      description: Hướng khắc phục dự kiến (chỉ triển khai khi có task và phê duyệt của Project Owner).
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety_privacy_confirm
+    attributes:
+      label: Xác nhận Bảo mật & Quyền riêng tư
+      options:
+        - label: Tôi xác nhận nội dung Issue không chứa secrets, PII hoặc dữ liệu sức khỏe thật.
+          required: true
