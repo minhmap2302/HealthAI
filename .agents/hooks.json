@@ -1,0 +1,17 @@
+{
+  "healthai-pre-tool-guard": {
+    "enabled": false,
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./hooks/pre-tool-guard.ps1",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
