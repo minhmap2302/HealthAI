@@ -3,11 +3,11 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Mã tài liệu | HM-SETUP-004 |
-| Phiên bản | 1.0 |
-| Ngày | 10/12/2026 |
+| Phiên bản | 1.1 |
+| Ngày | 14/12/2026 |
 | Project Owner | Nguyễn Tiến Minh |
-| Tài liệu nguồn | `AGENTS.md`, `docs/00-discovery/feasibility-report.md` (D07) |
-| Trạng thái | Draft — Pending PO Acceptance & PR Merge |
+| Tài liệu nguồn | `AGENTS.md`, `docs/00-discovery/feasibility-report.md` (D07), `docs/05-project-management/change-requests/HM-CR-001-all-age-strategy.md` (`HM-CR-001`) |
+| Trạng thái | Updated via `HM-CR-001C` — Verified (`HM-CR-001D`) & PO Accepted (`14/12/2026`) — Pending Merge |
 
 > Tài liệu này theo dõi lộ trình 11 giai đoạn, các cổng phát hành (Release Gates `G0–G3`), tiêu chí chuyển pha và rủi ro tiến độ của HealthMate AI Vietnam. Tài liệu mang tính bổ trợ cho `AGENTS.md` và không ghi đè quyết định của Project Owner hoặc phạm vi MVP (`F01–F09`) đã phê duyệt tại D07.
 
@@ -55,7 +55,7 @@ flowchart TD
 | 8 | **Phase 5: Development + Superpowers** | **Planned** | Thẩm định và thiết lập **Superpowers** **trước khi triển khai mã nguồn Phase 5**; dựng khung dự án chạy cục bộ (`G0 Local`); triển khai ổn định **`F01–F08`** + yêu cầu xuyên suốt trước; sau đó mới triển khai **`F09`** (mặc định ẩn/tắt công khai). | Toàn bộ chức năng trong phạm vi đạt AC, PR sạch, có review diff thủ công của PO và unit/integration test `PASS` trên `G0 Local`. |
 | 9 | **Phase 6: Testing & Security** | **Planned** | Hoàn thiện Unit, Integration, API, Security (`SEC01–SEC11`), AI Evaluation (`POC-AI-01..06`), Regression Test và quét tự động CI (SCA, Secret Scanning, Container Scanning). | `0` lỗi bảo mật Critical/High và `0` lỗi an toàn y tế nghiêm trọng chưa xử lý; báo cáo kết quả kiểm thử trung thực (`PASS/FAIL/BLOCKED/NOT RUN`). |
 | 10 | **Phase 7: Deployment & UAT** | **Planned** *(G2 Beta: **Blocked** cho tới khi vượt đủ Gates)* | Đóng gói Docker, cấu hình Caddy HTTPS, Linux VPS, MySQL private network, backup mã hóa & kiểm thử restore. Phát hành **G1 Demo trước G2 Beta**. | Đạt đầy đủ điều kiện từng cổng tại Mục 4 trước khi mở rộng đối tượng sử dụng. |
-| 11 | **Future: Maintenance & Mobile** | **Planned (Post-MVP)** | **G3 Production** (giám sát, vận hành, quy trình xử lý sự cố); **V2** (RAG y khoa, thực đơn theo ngân sách VNĐ, mô hình YOLO riêng, mã vạch); **V3** (Mobile React Native/Expo dùng chung REST API, thông báo, thiết bị sức khỏe). | Chỉ kích hoạt sau khi G2 Beta được nghiệm thu và có phê duyệt phạm vi/ngân sách mới của PO. |
+| 11 | **Future: Maintenance, V2 Expansion & Mobile V3** | **Planned (Post-MVP)** | **G3 Production** (giám sát, vận hành, quy trình xử lý sự cố); **V2 hiện có** (RAG y khoa với nguồn đã rà soát, thực đơn theo ngân sách VNĐ, mô hình nhận diện món Việt riêng/YOLO, quét mã vạch Open Food Facts) **cộng `6` ứng viên V2 đa độ tuổi/gia đình** (`V2-AGE-01..06`: Family Health Profiles, Parent & Guardian Account Management, Guardian Consent & Age-Aware Authorization, Age-Specific Nutrition & Growth Tracking, Senior-Friendly Health Management, Age-Aware AI Health Assistant — tất cả **`NOT APPROVED FOR DEVELOPMENT`**); **V3** (Mobile React Native/Expo Android & iOS dùng chung REST API, thông báo/nhắc nhở, tích hợp thiết bị sức khỏe/wearable). *(V1 MVP vẫn giới hạn cứng ở người trưởng thành `18+` với `F01–F09`.)* | Chỉ kích hoạt sau khi `G2 Beta` V1 được nghiệm thu, có nghiên cứu/đặc tả/ngân sách V2 mới được PO phê duyệt, và **vượt đủ `AGE-G01..AGE-G06`** trước mọi hỗ trợ người dưới `18` tuổi. |
 
 ---
 
@@ -67,6 +67,19 @@ flowchart TD
 | **G1 Demo** *(Ưu tiên trước)* | Demo/Portfolio · **Dữ liệu giả lập** | HTTPS (Caddy), Auth, kiểm tra ownership mọi endpoint, kiểm soát upload ảnh an toàn (bỏ EXIF, không lưu gốc), quota AI, manual fallback và log redaction. **G1 có thể giới hạn ở `F01–F08` nếu `F09` chưa đạt điều kiện an toàn.** |
 | **G2 Beta** *(Blocked cho tới khi vượt đủ Gates)* | Tối đa 20 người dùng thật | **Không được mở nếu chưa vượt đầy đủ 4 nhóm gate:** (1) **Legal Gate** — rà soát đầy đủ Luật Bảo vệ dữ liệu cá nhân `91/2025/QH15`, chuyển dữ liệu xuyên biên giới, chính sách quyền riêng tư/điều khoản và xác minh phân loại phần mềm y tế; (2) **Privacy Gate** — thẩm định DPA/retention của AI Runtime Provider, kiểm thử consent & quyền xem/sửa/xuất/xóa; (3) **Security Gate** — kiểm thử toàn bộ `SEC01–SEC11` và restore backup; (4) **AI Safety Gate** — vượt bộ test đối kháng `F09` và rà soát chuyên môn phù hợp (tắt công khai `F09` nếu chưa đạt). |
 | **G3 Production** *(Đề xuất dài hạn)* | Công khai rộng hơn | Nghiệm thu đầy đủ sau G2, giám sát vận hành, sao lưu/khôi phục định kỳ đã kiểm chứng và quy trình ứng phó sự cố. |
+
+### 4.1. Cổng mở rộng theo độ tuổi cho V2 (`AGE-G01..AGE-G06` — `HM-CR-001`)
+
+> **Quy tắc phát hành phổ quát (`ADJ-03`):** Không hỗ trợ bất kỳ người dùng nào dưới `18` tuổi cho tới khi **TẤT CẢ `6` cổng `AGE-G01..AGE-G06`** đều đạt (`PASSED`), các cổng phát hành hiện có áp dụng (`G0–G3`) được đáp ứng, **VÀ** Project Owner phê duyệt phát hành tường minh. Tắt `F09`, `F05` hay tính năng đơn lẻ chỉ là biện pháp giảm thiểu, không phải ủy quyền mở cho `< 18`. Không tuyên bố an toàn tuyệt đối từ bộ kiểm thử hữu hạn. Chi tiết xem [HM-CR-001-all-age-strategy.md](change-requests/HM-CR-001-all-age-strategy.md).
+
+| Mã Gate | Tên cổng bắt buộc cho mở rộng `< 18` ở V2 | Trạng thái hiện tại |
+|---|---|---|
+| **`AGE-G01`** | Legal, Privacy and Guardian Consent Validation | **`NOT EVALUATED / NOT PASSED`** |
+| **`AGE-G02`** | Age-Specific Health and Nutrition Validation *(cấm tái sử dụng mặc định công thức người lớn cho `< 18`)* | **`NOT EVALUATED / NOT PASSED`** |
+| **`AGE-G03`** | Protection Against Unsafe Weight Management for Minors | **`NOT EVALUATED / NOT PASSED`** |
+| **`AGE-G04`** | Age-Aware AI Safety Validation *(adversarial testing + rà soát chuyên môn)* | **`NOT EVALUATED / NOT PASSED`** |
+| **`AGE-G05`** | User and Guardian Research *(khảo sát người lớn `HM-BA-003` không thay thế)* | **`NOT EVALUATED / NOT PASSED`** |
+| **`AGE-G06`** | Security and Family Data Isolation Verification *(BOLA/ReBAC, consent revocation)* | **`NOT EVALUATED / NOT PASSED`** |
 
 ---
 
@@ -97,3 +110,4 @@ flowchart TD
 | Phiên bản | Ngày | Nội dung thay đổi |
 |---|---|---|
 | 1.0 | 10/12/2026 | Khởi tạo lộ trình 11 giai đoạn, Release Gates `G0–G3` và mốc checkpoint `12/01/2027` (`HM-SETUP-004`). |
+| 1.1 | 14/12/2026 | Cập nhật theo `HM-CR-001C`: phân tách rõ V1 `18+` MVP, bảo toàn toàn bộ V2/V3 hiện có, bổ sung `6` ứng viên V2 đa độ tuổi (`V2-AGE-01..06`, `NOT APPROVED FOR DEVELOPMENT`) và `6` cổng `AGE-G01..AGE-G06` (`NOT EVALUATED / NOT PASSED`) kèm Quy tắc phổ quát `ADJ-03`; giữ nguyên `G0–G3`, ngân sách `500.000 VNĐ/tháng` và checkpoint `12/01/2027`. |
