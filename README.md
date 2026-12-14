@@ -4,7 +4,7 @@
 
 ### *Hiểu cơ thể – Sống khỏe mỗi ngày.*
 
-Trợ lý quản lý sức khỏe và dinh dưỡng cá nhân hóa — Minh bạch dữ liệu, An toàn y tế, Bản địa hóa cho người trưởng thành tại Việt Nam.
+Nền tảng quản lý sức khỏe và dinh dưỡng ưu tiên người Việt (Vietnamese-first) — Minh bạch dữ liệu, An toàn y tế, AI có trách nhiệm theo tầm nhìn dài hạn cho mọi lứa tuổi *(phân pha; V1 MVP hiện tại chỉ dành cho người trưởng thành `18+`)* — xem [HM-CR-001](docs/05-project-management/change-requests/HM-CR-001-all-age-strategy.md).
 
 ![Status](https://img.shields.io/badge/Status-Pre--MVP%20%28Discovery%20Approved%29-blue)
 ![Feasibility](https://img.shields.io/badge/Feasibility-CONDITIONAL%20GO-yellow)
@@ -29,14 +29,14 @@ Trợ lý quản lý sức khỏe và dinh dưỡng cá nhân hóa — Minh bạ
 ## 1. Giá trị sản phẩm & Bài toán
 
 **Điểm khác biệt định hướng (Product Value & USP Hypotheses):**
-- **Minh bạch nguồn dinh dưỡng có truy vết:** Không dùng số liệu dinh dưỡng do LLM tự sinh làm dữ liệu chuẩn. Backend tính toán từ nguồn xác minh (khởi tạo bằng **USDA FoodData Central CC0** và công thức món Việt chuẩn hóa), lưu `null` cho dữ liệu thiếu thay vì thay bằng `0`, và lưu **`nutrientSnapshot`** theo từng bữa ăn để bảo toàn lịch sử.
+- **Minh bạch nguồn dinh dưỡng có truy vết:** Không dùng số liệu dinh dưỡng do LLM tự sinh làm dữ liệu chuẩn. Backend tính toán từ nguồn tham chiếu đã xác minh (**USDA FoodData Central** là một nguồn tham chiếu; món Việt có thể tính theo công thức dựa trên nguyên liệu tham chiếu, phần ăn được, phương pháp chế biến và hệ số sống/chín; mọi nguồn khác phải rà soát nguồn gốc và quyền sử dụng), lưu `null`/chưa xác định cho dữ liệu thiếu thay vì thay bằng `0`, và lưu **`nutrientSnapshot`** theo từng bữa ăn để bảo toàn lịch sử.
 - **Human-in-the-Loop & Manual Fallback:** AI Food Scanner chỉ gợi ý món, nguyên liệu và khoảng khối lượng; người dùng **bắt buộc xác nhận/chỉnh sửa khẩu phần** trước khi lưu và luôn có nhập thủ công khi AI lỗi hoặc hết quota.
 - **An toàn y tế có kiểm soát:** `F09 AI Health Assistant` chỉ cung cấp thông tin sức khỏe phổ thông từ danh mục nguồn đã rà soát (không bịa URL, không có quyền ghi DB/chạy tool), có quy tắc chuyển hướng cấp cứu **`115`**, triển khai sau khi `F01–F08` ổn định và chỉ mở công khai khi đạt safety gate.
 - **Một Backend REST API dùng chung:** Xây dựng Web MVP trước theo kiến trúc **Modular Monolith**, sẵn sàng mở rộng sang Mobile ở giai đoạn sau mà không over-engineering.
 
 **Giả thuyết bài toán & Đối tượng người dùng *(Pending Validation — chưa khảo sát thực tế)*:**
 - **Giả thuyết nhu cầu cần kiểm chứng:** Người dùng Việt Nam gặp khó khăn khi theo dõi năng lượng món Việt hỗn hợp (phở, bún chả, cơm tấm) do thiếu minh bạch nguồn dữ liệu, khẩu phần biến động, ma sát nhập liệu cao và lo ngại sai lệch/rủi ro quyền riêng tư từ công cụ AI *(dự kiến khảo sát `5–10` người trưởng thành Việt Nam trong Phase 1)*.
-- **Đối tượng mục tiêu:** Người trưởng thành tại Việt Nam. **Loại trừ trong MVP:** trẻ em; các trường hợp thai kỳ hoặc bệnh nền phức tạp được chuyển hướng tư vấn chuyên môn y tế.
+- **Đối tượng mục tiêu & Chiến lược phân pha (`HM-CR-001`):** Tầm nhìn dài hạn hỗ trợ người Việt Nam ở **mọi lứa tuổi** và quản lý sức khỏe gia đình theo lộ trình phân pha ([HM-CR-001-all-age-strategy.md](docs/05-project-management/change-requests/HM-CR-001-all-age-strategy.md)). **Phạm vi V1 MVP hiện tại chỉ dành cho người trưởng thành đủ `18` tuổi trở lên (`18+`)** — **không** phục vụ trẻ em (`< 18`) trong V1; người lớn tuổi có thể dùng tính năng người lớn phổ thông trong giới hạn áp dụng đã xác minh *(không tuyên bố hỗ trợ dinh dưỡng lão khoa hay lâm sàng chuyên biệt)*; thai kỳ, cho con bú và bệnh nền phức tạp chuyển tư vấn chuyên môn y tế. Mọi mở rộng cho `< 18` ở V2 bị chặn bởi đủ `6` cổng `AGE-G01..AGE-G06` (`NOT EVALUATED / NOT PASSED`) và phê duyệt phát hành tường minh của PO.
 
 ---
 
@@ -49,7 +49,7 @@ Tất cả các tính năng dưới đây đang ở trạng thái **Planned** (�
 | **F01** | Authentication & Authorization | Đăng ký, đăng nhập, quản lý phiên, phân quyền | Kiểm tra ownership mọi endpoint (`SEC01–SEC02`) |
 | **F02** | Health Profile | Chiều cao, cân nặng, thông tin cơ bản, mục tiêu | Không thu CCCD, địa chỉ, hồ sơ bệnh án |
 | **F03** | Health Calculator | Tính BMI, BMR, TDEE & giải thích giới hạn ước tính | BMI VN/châu Á & Mifflin-St Jeor: `Pending Validation` |
-| **F04** | Vietnamese Food Database | Nguyên liệu & công thức món Việt có nguồn | Mục tiêu thử nghiệm: `50` nguyên liệu + `20` món Việt (USDA CC0) |
+| **F04** | Vietnamese Food Database | Nguyên liệu & công thức món Việt có nguồn | Mục tiêu thử nghiệm: `50` nguyên liệu + `20` món Việt *(tham chiếu USDA & công thức truy vết, chờ `POC-DATA`)* |
 | **F05** | AI Food Scanner | Nhận diện món & ước tính khoảng khẩu phần từ ảnh | Bắt buộc người dùng xác nhận khẩu phần + manual fallback |
 | **F06** | Nutrition Diary | Nhật ký ăn uống, năng lượng & macronutrients | Lưu `nutrientSnapshot` & phiên bản nguồn dữ liệu |
 | **F07** | Weight Tracking | Lịch sử cân nặng theo thời gian | Kiểm soát truy cập chặt theo chủ sở hữu |
@@ -57,7 +57,7 @@ Tất cả các tính năng dưới đây đang ở trạng thái **Planned** (�
 | **F09** | AI Health Assistant | Thông tin sức khỏe phổ thông & giải thích nhật ký | Triển khai **sau `F01–F08` ổn định**; **chỉ mở công khai khi đạt safety gate** |
 
 - **Yêu cầu xuyên suốt:** Quản lý đồng ý (consent), quyền xem/sửa/xuất/xóa dữ liệu, bảo mật P0 (`SEC01–SEC11`), giới hạn quota AI (dự kiến `2` ảnh & `3` lượt chat/người/ngày ở Beta) và manual fallback.
-- **Ngoài phạm vi MVP:** V2 (RAG y khoa/vector DB, thực đơn theo ngân sách VNĐ, mô hình YOLO riêng, quét mã vạch); V3 (Mobile React Native/Expo, thông báo, thiết bị sức khỏe); cấm tuyệt đối chẩn đoán bệnh, kê đơn, đổi liều thuốc, diễn giải xét nghiệm.
+- **Ngoài phạm vi V1 MVP:** **V2 hiện có** (RAG y khoa với nguồn đã rà soát, thực đơn theo ngân sách VNĐ, mô hình nhận diện món Việt riêng/YOLO, quét mã vạch Open Food Facts) **và 6 ứng viên V2 đa độ tuổi/gia đình** (*Family Health Profiles, Parent & Guardian Account Management, Guardian Consent & Age-Aware Authorization, Age-Specific Nutrition & Growth Tracking, Senior-Friendly Health Management, Age-Aware AI Health Assistant* — trạng thái **`NOT APPROVED FOR DEVELOPMENT`**, chịu cổng `AGE-G01..AGE-G06`); **V3** (Mobile React Native/Expo Android & iOS, thông báo/nhắc nhở, tích hợp thiết bị sức khỏe/wearable); cấm tuyệt đối chẩn đoán bệnh, kê đơn, đổi liều thuốc, diễn giải xét nghiệm. Không triển khai tài khoản giám hộ, hồ sơ gia đình hay công thức nhi khoa trong V1.
 
 ---
 
@@ -123,8 +123,9 @@ HealthAI/
 ├── .agents/                     # Local Guardrails thử nghiệm (Disabled / NO-GO) & README
 ├── .github/                     # PR Template (13 mục) & Issue Forms
 ├── docs/
-│   ├── 00-discovery/            # 7 tài liệu Discovery (D01–D07, Approved định hướng)
-│   └── 05-project-management/   # github-governance.md, project-roadmap.md, trello-management.md
+│   ├── 00-discovery/            # 7 tài liệu Discovery (D01–D07, hồ sơ lịch sử Approved định hướng)
+│   ├── 01-business-analysis/    # Tài liệu Phase 1 Business Analysis (HM-BA-001..003 đã hợp nhất)
+│   └── 05-project-management/   # github-governance.md, project-roadmap.md, trello-management.md & change-requests/HM-CR-001-all-age-strategy.md
 ├── .gitignore
 ├── AGENTS.md                    # Governance cốt lõi cho AI Coding Agent & Project Owner
 ├── README.md                    # Tổng quan dự án (file hiện tại)
@@ -134,7 +135,7 @@ HealthAI/
 | Nhóm | Tài liệu chính | Nội dung |
 |---|---|---|
 | **Governance** | [AGENTS.md](AGENTS.md) · [SECURITY.md](SECURITY.md) · [.agents/README.md](.agents/README.md) | Luật vận hành AI Agent, chính sách bảo mật & báo cáo Guardrails |
-| **Project Mgmt** | [github-governance.md](docs/05-project-management/github-governance.md) · [project-roadmap.md](docs/05-project-management/project-roadmap.md) · [trello-management.md](docs/05-project-management/trello-management.md) | Quy trình GitHub, lộ trình 11 giai đoạn & quản trị Trello |
+| **Project Mgmt & Change Control** | [github-governance.md](docs/05-project-management/github-governance.md) · [project-roadmap.md](docs/05-project-management/project-roadmap.md) · [trello-management.md](docs/05-project-management/trello-management.md) · [HM-CR-001-all-age-strategy.md](docs/05-project-management/change-requests/HM-CR-001-all-age-strategy.md) | Quy trình GitHub, lộ trình 11 giai đoạn, quản trị Trello & Change Request chiến lược mọi lứa tuổi (`HM-CR-001`) |
 | **Discovery (`D01–D07`)** | [feasibility-report.md](docs/00-discovery/feasibility-report.md) · [open-source-research.md](docs/00-discovery/open-source-research.md) · [competitor-research.md](docs/00-discovery/competitor-research.md) · [nutrition-data-research.md](docs/00-discovery/nutrition-data-research.md) · [ai-feasibility.md](docs/00-discovery/ai-feasibility.md) · [cost-analysis.md](docs/00-discovery/cost-analysis.md) · [security-legal-research.md](docs/00-discovery/security-legal-research.md) | Báo cáo khả thi tổng hợp, nghiên cứu đối thủ, dữ liệu dinh dưỡng, AI, chi phí, bảo mật & pháp lý |
 
 ---

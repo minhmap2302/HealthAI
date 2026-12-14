@@ -7,14 +7,14 @@
 | **Mã tài liệu / Task ID** | `HM-BA-002` |
 | **Tên tài liệu** | Target Audience — HealthMate AI Vietnam |
 | **Giai đoạn** | Phase 1 — Business Analysis |
-| **Phiên bản** | `1.0` |
-| **Ngày lập** | `10/12/2026` |
+| **Phiên bản** | `1.1` |
+| **Ngày lập** | `10/12/2026` *(Cập nhật theo `HM-CR-001C`: `14/12/2026`)* |
 | **Project Owner** | Nguyễn Tiến Minh |
 | **Trello Card** | https://trello.com/c/Bh8Vg4gk |
 | **Git Branch** | `docs/hm-ba-002-target-audience` |
 | **Git Baseline** | `95474f0` |
 | **Dependency** | `HM-BA-001` — Completed (`PR #3` merged tại `95474f0`) |
-| **Trạng thái** | `PO Accepted — Pending Merge` |
+| **Trạng thái** | `Updated via HM-CR-001C — Verified (HM-CR-001D) & PO Accepted (14/12/2026) — Pending Merge` |
 
 ### Quy ước phân loại bằng chứng sử dụng trong tài liệu (`R07`)
 
@@ -33,6 +33,7 @@ Mọi nhận định trong tài liệu này được gắn nhãn tường minh t
 |---|---|---|
 | `1.0 — Draft` | `10/12/2026` | Khởi tạo bản thảo hoàn chỉnh `HM-BA-002` gồm 19 mục theo quyết định phê duyệt triển khai của Project Owner (tích hợp đầy đủ `R01–R08` và `AC01–AC10`). |
 | `1.0` | `10/12/2026` | Project Owner nghiệm thu có điều kiện và hoàn tất 3 tinh chỉnh cuối (`RF01`: gắn nhãn `Future Candidate — Pending PO Approval` cho các ý tưởng trợ năng/giọng nói chưa cam kết trong V2/V3; `RF02`: chuẩn hóa ngôn ngữ giả thuyết cho nhu cầu, tài chính, trình độ số và mức độ sẵn sàng tiếp nhận tại các phân khúc, đặc biệt Mục 9.2 và `SEG-01`/`SEG-02`; `RF03`: cập nhật trạng thái `PO Accepted — Pending Merge`, bảo toàn phiên bản `1.0` và không tuyên bố đã hoàn tất khảo sát người dùng, thẩm định pháp lý hay xác nhận lâm sàng). |
+| `1.1` | `14/12/2026` | Cập nhật có chọn lọc theo `HM-CR-001C`: bổ sung nhóm ứng viên đối tượng nghiên cứu tương lai V2 (trẻ em, vị thành niên, phụ huynh/người giám hộ, gia đình, nhu cầu chuyên biệt người cao tuổi — `Unvalidated Future Research Candidates`, `NOT APPROVED FOR DEVELOPMENT`, chịu Quy tắc phổ quát `AGE-G01..AGE-G06` theo `ADJ-02`/`ADJ-03`); bảo toàn `100%` phân khúc V1 (`SEG-01..SEG-05`), tiêu chí `C1–C7`, 5 tổng điểm (`4.20 / 4.20 / 3.60 / 3.35 / 2.35`), `AUD-HYP`, `RQ`, `AUD-RISK` và toàn bộ ranh giới lâm sàng hiện có. |
 
 ---
 
@@ -40,7 +41,7 @@ Mọi nhận định trong tài liệu này được gắn nhãn tường minh t
 
 ### 2.1. Mục đích tài liệu
 
-Tài liệu `HM-BA-002` xác định, phân tích và ưu tiên hóa đối tượng người dùng mục tiêu của **HealthMate AI Vietnam** cho giai đoạn **Web MVP (`F01–F09`)**, dựa trên sự cân bằng giữa:
+Tài liệu `HM-BA-002` xác định, phân tích và ưu tiên hóa đối tượng người dùng mục tiêu của **HealthMate AI Vietnam** cho giai đoạn **V1 Web MVP (`F01–F09`, người trưởng thành `18+`)** trong khuôn khổ tầm nhìn dài hạn mọi lứa tuổi phân pha tại [HM-CR-001-all-age-strategy.md](../05-project-management/change-requests/HM-CR-001-all-age-strategy.md), dựa trên sự cân bằng giữa:
 - Bài toán kinh doanh và nỗi đau người dùng giả thuyết từ `HM-BA-001` (`PP-01..PP-07`, `BO-01..BO-06`).
 - Tính khả thi triển khai trong nguồn lực **Solo Developer** và trần ngân sách vận hành **`500.000 VNĐ/tháng`** (`Documented Project Decision` / `Project Assumption`).
 - Khả năng tiếp cận (`Accessibility`), tính sẵn sàng dùng Web-first và bản địa hóa tiếng Việt (`Vietnamese-first`).
@@ -103,8 +104,8 @@ Do nguồn lực phát triển là **1 Solo Developer** với ngân sách vận 
 | **Primary — Lead** | **`SEG-01`** Nhân viên văn phòng | Định hướng ưu tiên chính cho trải nghiệm ghi nhận bữa ăn nhanh, Web-first (desktop + mobile web) và danh mục món Việt phổ biến | `Provisional — Chờ HM-BA-003` |
 | **Primary — Co-primary** | **`SEG-02`** Sinh viên đại học (`>= 18` tuổi) | Đồng ưu tiên cho giá trị MVP miễn phí, tiếp cận Web-first và tuyển mẫu mở rộng cho nghiên cứu khám phá / `G2 Beta` | `Provisional — Chờ HM-BA-003` |
 | **Secondary** | **`SEG-03`** Người tập luyện thể thao phong trào<br>**`SEG-04`** Người trưởng thành quan tâm dinh dưỡng hằng ngày & thói quen sống khỏe | Được phục vụ tốt trong phạm vi `F01–F09` hiện có nhưng không làm phình phạm vi MVP vượt `50` nguyên liệu / `20` món hay thêm tính năng V2/V3 | `Provisional — Chờ HM-BA-003` |
-| **Future Audience** | **`SEG-05`** Người trưởng thành cần hỗ trợ tiếp cận số bổ sung<br>Các nhóm phụ thuộc năng lực V2/V3 (`USP03`, mã vạch, `USP04`) | Hưởng lợi đầy đủ hơn sau khi bổ sung định hướng V2/V3 và các đề xuất hỗ trợ tiếp cận mở rộng *(`Future Candidate — Pending PO Approval`; không bị loại trừ khỏi MVP nếu phù hợp)* | `Provisional — Post-MVP` |
-| **Ngoài ranh giới an toàn / MVP** | Trẻ em (`< 18` tuổi) — *Excluded Users*<br>Chẩn đoán/kê đơn, thai kỳ & cho con bú, dinh dưỡng lâm sàng bệnh nền phức tạp, rối loạn ăn uống/giảm cân cực đoan, cấp cứu `115` — *Excluded Medical Use Cases* | Áp dụng ranh giới **Non-Compensatory Safety Gate** trên toàn bộ hệ thống | `Documented Project Decision` |
+| **Future Audience** | **`SEG-05`** Người trưởng thành cần hỗ trợ tiếp cận số bổ sung<br>Các nhóm phụ thuộc năng lực V2/V3 (`USP03`, mã vạch, `USP04`)<br>**Ứng viên nghiên cứu V2 đa độ tuổi (`HM-CR-001`):** trẻ em, vị thành niên (`< 18`), phụ huynh/người giám hộ, gia đình & nhu cầu chuyên biệt người cao tuổi | Hưởng lợi đầy đủ hơn sau khi bổ sung định hướng V2/V3 và các đề xuất hỗ trợ tiếp cận mở rộng *(`Future Candidate — Pending PO Approval`)*. Riêng nhóm `< 18`/gia đình/giám hộ là **`Unvalidated Future Research Candidates — NOT APPROVED FOR DEVELOPMENT`**, bị chặn bởi `AGE-G01..AGE-G06` & phê duyệt PO | `Provisional — Post-MVP` |
+| **Ngoài ranh giới an toàn / V1 MVP** | Trẻ em & vị thành niên (`< 18` tuổi) — *Excluded Users khỏi V1 MVP* *(chỉ xem xét ở V2 sau khi vượt đủ `AGE-G01..AGE-G06` + duyệt PO)*<br>Chẩn đoán/kê đơn, thai kỳ & cho con bú, dinh dưỡng lâm sàng bệnh nền phức tạp, rối loạn ăn uống/giảm cân cực đoan, cấp cứu `115` — *Excluded Medical Use Cases* | Áp dụng ranh giới **Non-Compensatory Safety Gate** trên toàn bộ hệ thống | `Documented Project Decision` |
 
 ---
 
@@ -367,6 +368,12 @@ Các phân khúc và nhóm nhu cầu dưới đây được định hướng cho
    - Người dùng cần **truy xuất kiến thức sức khỏe chuyên sâu hơn** (RAG y khoa với nguồn thẩm định đầy đủ ở V2).
 3. **Nhóm người dùng phụ thuộc năng lực V3 đã duyệt:**
    - Người dùng **Mobile-only** cần ứng dụng React Native/Expo (`USP04`), **thông báo nhắc nhở (push notifications)** để duy trì thói quen và **đồng bộ thiết bị sức khỏe / wearable**.
+4. **Ứng viên đối tượng nghiên cứu mở rộng đa độ tuổi V2 (`HM-CR-001` — `Unvalidated Future Research Candidates` · `NOT APPROVED FOR DEVELOPMENT`):**
+   - Theo quyết định chiến lược tầm nhìn dài hạn mọi lứa tuổi ([HM-CR-001-all-age-strategy.md](../05-project-management/change-requests/HM-CR-001-all-age-strategy.md)), các nhóm sau được ghi nhận làm **đối tượng nghiên cứu tương lai ở V2** (không chấm điểm vào ma trận `C1–C7` của V1 và không thay đổi kết luận V1):
+     - **Trẻ sơ sinh & trẻ nhỏ, trẻ em độ tuổi đi học, và vị thành niên (`< 18` tuổi):** Phân loại nghiên cứu tạm thời (`Provisional Research Classification`, không phải ngưỡng pháp lý hay y khoa đã xác minh — `ADJ-02`); hoàn toàn nằm ngoài V1 MVP và chỉ được xem xét sau khi vượt **TẤT CẢ `6` cổng `AGE-G01..AGE-G06` (`NOT EVALUATED / NOT PASSED`)**, các cổng phát hành hiện có áp dụng và có phê duyệt phát hành tường minh của PO (`ADJ-03`).
+     - **Phụ huynh / người giám hộ & hộ gia đình:** Nhóm vận hành mô hình đề xuất cho hồ sơ gia đình và sự đồng ý giám hộ (`V2-AGE-01..03` — `Pending Legal Review`, `AGE-G01`, `AGE-G05`, `AGE-G06`).
+     - **Người cao tuổi có nhu cầu trợ năng & dinh dưỡng chuyên biệt (`V2-AGE-05`):** Phân loại nghiên cứu tạm thời (chưa chốt ngưỡng tuổi pháp lý/y khoa). Trong V1, người lớn tuổi có thể sử dụng các tính năng người trưởng thành phổ thông trong giới hạn áp dụng đã xác minh *(không tuyên bố V1 hỗ trợ dinh dưỡng lão khoa hay hướng dẫn lâm sàng chuyên biệt)*; các nâng cấp chuyên biệt cần nghiên cứu riêng (`AGE-G02`, `AGE-G05`).
+   - *Lưu ý toàn vẹn bằng chứng:* Khảo sát người trưởng thành `HM-BA-003` (`n = 22`) không kiểm chứng nhu cầu cho trẻ em, vị thành niên, người giám hộ hay người cao tuổi chuyên biệt.
 
 ---
 
@@ -378,7 +385,7 @@ Các phân khúc và nhóm nhu cầu dưới đây được định hướng cho
 
 | Tầng ranh giới | Nhóm / Tình huống cụ thể | Chính sách áp dụng trong MVP (`Documented Project Decision`) | Cơ sở tài liệu |
 |---|---|---|---|
-| **Tầng 1: Đối tượng loại trừ (`Excluded Users`)** | **Trẻ em / người dưới 18 tuổi (`< 18`)** | **Loại trừ hoàn toàn khỏi MVP.** Không thiết kế công thức, khẩu phần hay `F09` cho trẻ em do nhu cầu tăng trưởng đặc thù, quy định bảo vệ dữ liệu trẻ em và ranh giới pháp lý/y tế. *(Điểm chạm xác nhận độ tuổi `>= 18` sẽ đặc tả chi tiết tại `HM-BA-006` và `HM-BA-008`.)* | [AGENTS.md](../../AGENTS.md), [D04](../00-discovery/ai-feasibility.md), [D06](../00-discovery/security-legal-research.md) |
+| **Tầng 1: Đối tượng loại trừ khỏi V1 MVP (`Excluded Users — V1`)** | **Trẻ em & vị thành niên / người dưới 18 tuổi (`< 18`)** | **Loại trừ hoàn toàn khỏi V1 MVP.** Không thiết kế công thức nhi khoa, tài khoản giám hộ, hồ sơ gia đình hay `F09` cho `< 18` trong V1 do nhu cầu tăng trưởng đặc thù, yêu cầu bảo vệ dữ liệu trẻ em và ranh giới pháp lý/y tế. *(Điểm chạm xác nhận độ tuổi `>= 18` sẽ đặc tả chi tiết tại `HM-BA-006` và `HM-BA-008`.)* Theo `HM-CR-001`, mọi mở rộng hỗ trợ `< 18` ở V2 bị chặn bởi **Quy tắc phổ quát (`ADJ-03`)**: bắt buộc vượt đủ `6` cổng `AGE-G01..AGE-G06` (`NOT EVALUATED / NOT PASSED`), đáp ứng các cổng hiện có và có phê duyệt phát hành tường minh của PO (tắt tính năng lẻ không bỏ qua yêu cầu này). | [AGENTS.md](../../AGENTS.md), [HM-CR-001](../05-project-management/change-requests/HM-CR-001-all-age-strategy.md), [D04](../00-discovery/ai-feasibility.md), [D06](../00-discovery/security-legal-research.md) |
 | **Tầng 2: Tình huống y khoa bị loại trừ & Khuyến nghị không hỗ trợ (`Excluded Medical Use Cases`)** | • **Chẩn đoán bệnh, kê đơn, đổi liều thuốc, diễn giải xét nghiệm, điều trị bệnh lý**<br>• **Thai kỳ và cho con bú**<br>• **Bệnh nền phức tạp cần quản lý dinh dưỡng lâm sàng** *(vd: suy thận, đái tháo đường cần chỉnh thuốc, bệnh tim mạch/chuyển hóa phức tạp)*<br>• **Rối loạn ăn uống & giảm cân cực đoan**<br>• **Tình huống cấp cứu y tế** *(đau ngực dữ dội, khó thở, dấu hiệu đột quỵ/yếu liệt đột ngột, co giật, chảy máu nặng...)* | • **Cấm tuyệt đối** chẩn đoán, kê đơn, đổi liều thuốc hoặc diễn giải xét nghiệm.<br>• **Không hỗ trợ** tính mục tiêu năng lượng/thực đơn thai kỳ, cho con bú hay phác đồ dinh dưỡng điều trị; luôn chuyển hướng tư vấn bác sĩ/chuyên gia.<br>• **Không khuyến nghị** giảm cân cực đoan hoặc hành vi liên quan rối loạn ăn uống *(ngưỡng nghiệp vụ cụ thể chốt tại `HM-BA-008` theo `OQ-11`)*.<br>• **Tình huống cấp cứu:** Kích hoạt hướng dẫn **gọi ngay `115`** tại Việt Nam hoặc đến cơ sở y tế gần nhất, không chờ phản hồi chatbot.<br>• **`F09` AI Health Assistant:** Triển khai sau `F01–F08`, chỉ cung cấp thông tin phổ thông có nguồn đã rà soát, không có quyền ghi DB/tool và **tắt công khai nếu chưa đạt safety gate**. | [AGENTS.md](../../AGENTS.md), [README.md](../../README.md), [D04](../00-discovery/ai-feasibility.md), [D06](../00-discovery/security-legal-research.md) |
 | **Tầng 3: Người trưởng thành cần cân nhắc an toàn bổ sung (`Adults Requiring Additional Caution`)** | **Người trưởng thành (`>= 18`) có bệnh nền ổn định muốn tự ghi nhận ăn uống/cân nặng phổ thông** | **KHÔNG tự động loại trừ** khỏi chức năng ghi nhật ký dinh dưỡng hoặc cân nặng chung (`R04`). Tuy nhiên, phải hiển thị rõ ràng rằng mọi chỉ số chỉ mang tính ước tính tham khảo phổ thông, không phải phác đồ điều trị, không cá nhân hóa theo bệnh lý và người dùng cần tham vấn bác sĩ/chuyên gia dinh dưỡng trước khi thay đổi chế độ ăn. | `R04`, [AGENTS.md](../../AGENTS.md), [D06](../00-discovery/security-legal-research.md) |
 

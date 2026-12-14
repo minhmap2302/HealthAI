@@ -1,18 +1,18 @@
 # AGENTS.md — HealthMate AI Vietnam
 
-> **Repository Governance** | Phiên bản: `1.0` | Ngày: `10/12/2026` | Project Owner: Nguyễn Tiến Minh | Primary AI Coding Agent: Antigravity
+> **Repository Governance** | Phiên bản: `1.1` | Ngày: `14/12/2026` | Project Owner: Nguyễn Tiến Minh | Primary AI Coding Agent: Antigravity
 >
-> Tài liệu governance cấp repository, giữ cô đọng và tham chiếu tài liệu nguồn khi cần chi tiết; các quy tắc/quy trình chuyên biệt sẽ tổ chức tại `.agents/rules/` và `.agents/skills/` trong các thiết lập sau.
+> Governance cấp repository (cô đọng, tham chiếu tài liệu nguồn); quy tắc/quy trình chuyên biệt đặt tại `.agents/rules/` và `.agents/skills/`.
 
 ## 1. Project Overview
 
-- **Tầm nhìn:** Trợ lý quản lý sức khỏe và dinh dưỡng cá nhân hóa, minh bạch dữ liệu và an toàn cho người trưởng thành tại Việt Nam.
-- **Mục tiêu:** Xây dựng sản phẩm thực tế theo hướng **Web MVP trước, Mobile sau** (dùng chung REST API); ưu tiên hoàn thiện **G1 Demo** (dữ liệu giả lập) trước **G2 Beta** (20 người dùng thật). MVP miễn phí (chưa thanh toán/subscription), trần ngân sách dự kiến **500.000 VNĐ/tháng**, mốc dự kiến **12/01/2027** *(cần đánh giá lại khối lượng và nguồn lực)*.
-- **Đối tượng:** Người trưởng thành tại Việt Nam (loại trừ trẻ em; thai kỳ và bệnh nền phức tạp chuyển tư vấn chuyên môn).
+- **Tầm nhìn dài hạn (`HM-CR-001`):** Nền tảng sức khỏe & dinh dưỡng AI cho **mọi lứa tuổi tại Việt Nam** theo lộ trình phân pha, minh bạch và an toàn (*“Hiểu cơ thể – Sống khỏe mỗi ngày”*).
+- **Mục tiêu:** Sản phẩm thực tế **Web MVP trước, Mobile sau** (chung REST API); ưu tiên **G1 Demo** (dữ liệu giả lập) trước **G2 Beta** (20 người dùng thật). MVP miễn phí (chưa thanh toán/subscription), trần **500.000 VNĐ/tháng**, checkpoint **12/01/2027** *(đánh giá lại khối lượng/nguồn lực)*.
+- **Đối tượng V1 MVP:** **Chỉ người trưởng thành `18+`** (cấm mở rộng sớm `< 18`/giám hộ; thai kỳ, bệnh nền phức tạp chuyển chuyên môn). Bảo toàn nguyên vẹn nghiên cứu `HM-BA-003` (`18+`).
 - **Phạm vi MVP (`F01–F09`, chi tiết xem `docs/00-discovery/feasibility-report.md`):**
-  - `F01` Authentication & Authorization, `F02` Health Profile, `F03` Health Calculator *(BMI Việt Nam/châu Á & Mifflin-St Jeor: Pending Validation)*, `F04` Vietnamese Food Database *(mục tiêu 50 nguyên liệu + 20 món Việt từ USDA CC0)*, `F05` AI Food Scanner *(bắt buộc xác nhận khẩu phần + nhập thủ công)*, `F06` Nutrition Diary *(lưu `nutrientSnapshot`)*, `F07` Weight Tracking, `F08` Health Dashboard, `F09` AI Health Assistant *(triển khai **sau khi F01–F08 ổn định**; **không mở công khai nếu chưa đạt safety gate**)*.
+  - `F01` Authentication & Authorization, `F02` Health Profile, `F03` Health Calculator *(BMI Việt Nam/châu Á & Mifflin-St Jeor: Pending Validation)*, `F04` Vietnamese Food Database *(mục tiêu 50 NL + 20 món, tham chiếu USDA & công thức truy vết, chờ POC-DATA)*, `F05` AI Food Scanner *(bắt buộc xác nhận khẩu phần + nhập thủ công)*, `F06` Nutrition Diary *(lưu `nutrientSnapshot`)*, `F07` Weight Tracking, `F08` Health Dashboard, `F09` AI Health Assistant *(sau **F01–F08 ổn định**; **không mở công khai nếu chưa đạt safety gate**)*.
   - *Xuyên suốt:* Quản lý đồng ý (consent), xem/sửa/xuất/xóa dữ liệu, bảo mật P0, quota AI và manual fallback.
-- **Out-of-Scope:** RAG y khoa (vector DB), thực đơn theo ngân sách VNĐ, mô hình YOLO riêng, mã vạch (V2); Mobile React Native/Expo, thông báo, thiết bị sức khỏe (V3); chẩn đoán, kê đơn, đổi liều thuốc, diễn giải xét nghiệm, thu CCCD/địa chỉ/hồ sơ bệnh án.
+- **Out-of-Scope V1:** V2 hiện có (RAG, thực đơn VNĐ, YOLO, mã vạch) & ứng viên V2 đa độ tuổi/gia đình (*chưa duyệt*, xem `docs/05-project-management/change-requests/HM-CR-001-all-age-strategy.md`); V3 (Mobile, thông báo, thiết bị); cấm chẩn đoán, kê đơn, đổi liều, diễn giải xét nghiệm, thu CCCD/địa chỉ/bệnh án.
 
 ## 2. Project Governance
 
@@ -23,10 +23,10 @@
 ## 3. Source of Truth
 
 - **Thư mục tài liệu chuẩn:**
-  - `docs/00-discovery/` *(D01–D07 đã phê duyệt định hướng ngày 10/12/2026)*
-  - `docs/01-business-analysis/` *(Phase 1 — sẽ tạo)*
-  - `docs/02-requirements/` *(Phase 2 — sẽ tạo)*
-  - `docs/03-system-design/` *(Phase 3 — sẽ tạo)*
+  - `docs/00-discovery/` *(D01–D07 duyệt định hướng 10/12/2026)*
+  - `docs/01-business-analysis/` *(Phase 1)*
+  - `docs/02-requirements/` *(Phase 2)*
+  - `docs/03-system-design/` *(Phase 3)*
 - **Phân tầng Governance & Framework:** `AGENTS.md` là tài liệu governance chung cấp repository. Constitution, Rules, Skills và Design System của framework bên ngoài *(GitHub Spec Kit, Superpowers, UI/UX Pro Max)* chỉ mang tính bổ trợ và không được ghi đè quyết định của PO hay specification đã duyệt.
 - **Thứ tự ưu tiên:** Quyết định mới nhất đã được PO duyệt > Tài liệu phase sau đã duyệt > Tài liệu phase trước.
 - **Xử lý mâu thuẫn:** Khi phát hiện mâu thuẫn, dừng phần liên quan, chỉ rõ file/mục mâu thuẫn, báo cáo PO và chờ quyết định; không tự suy đoán.
@@ -74,7 +74,7 @@ Quy trình bắt buộc cho mọi nhiệm vụ:
 - Tuyệt đối không chẩn đoán bệnh, kê đơn, đổi liều thuốc hay thay thế bác sĩ.
 - Không tự sinh số liệu dinh dưỡng làm dữ liệu chuẩn; dữ liệu thiếu lưu `null`; Backend tính từ nguồn truy vết và lưu `nutrientSnapshot`.
 - Người dùng bắt buộc xác nhận/sửa khẩu phần trước khi lưu; luôn có manual fallback khi AI lỗi hoặc vượt quota.
-- Tuân thủ Safety Gates và Release Gates (`G0 Local` → `G1 Demo` → `G2 Beta thật` → `G3 Production`); `F09` có chuyển hướng cấp cứu `115`, trích dẫn nguồn thực tế, không có quyền ghi DB/tool và tắt công khai nếu chưa đạt safety gate.
+- Tuân thủ `G0`→`G3`; mọi mở rộng `< 18` bắt buộc vượt **đủ 6 cổng `AGE-G01..AGE-G06` VÀ duyệt phát hành PO** (tắt tính năng lẻ không bỏ qua); `F09` chuyển `115`, trích nguồn thực, không ghi DB/tool, tắt công khai nếu chưa đạt safety gate.
 
 ## 10. Git Governance
 

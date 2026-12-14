@@ -3,8 +3,8 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Mã tài liệu | HM-SETUP-004 |
-| Phiên bản | 1.0 |
-| Ngày | 10/12/2026 |
+| Phiên bản | 1.1 |
+| Ngày | 14/12/2026 |
 | Project Owner | Nguyễn Tiến Minh |
 | Tên Board mục tiêu | `HealthMate AI Vietnam` |
 | Trạng thái Board thực tế | `Planned` *(chưa tạo trên Trello — chỉ hoàn tất sau khi tạo và nghiệm thu thực tế)* |
@@ -169,7 +169,7 @@ Không phân rã hàng trăm task phát triển chi tiết trước khi có Requ
 | 20 | `HM-QA-001` | `[P0] HM-QA-001 — Full Testing, Security Audit (SEC01–SEC11) & AI Eval` | Phase 6 | `Testing`, `Security`, `AI` | P0 | **Backlog** |
 | 21 | `HM-OPS-001` | `[P1] HM-OPS-001 — VPS Deployment & G1 Demo Release (Synthetic Data)` | Phase 7 | `DevOps`, `Security`, `Testing` | P1 | **Backlog** *(Có thể giới hạn `F01–F08` nếu `F09` chưa đạt an toàn)* |
 | 22 | `HM-OPS-002` | `[P0] HM-OPS-002 — Legal, Privacy, Security & AI Safety Gates + G2 Beta UAT` | Phase 7 | `Security`, `AI`, `Testing`, `DevOps` | P0 | **Backlog** *(Không mở G2 Beta nếu chưa vượt đủ 4 Gates)* |
-| 23 | `HM-FUT-001` | `[P3] HM-FUT-001 — Post-MVP V2/V3 Maintenance & Mobile Backlog` | Future | `Architecture`, `AI`, `Frontend` | P3 | **Backlog** |
+| 23 | `HM-FUT-001` | `[P3] HM-FUT-001 — Post-MVP V2/V3 Maintenance & Mobile Backlog` | Future | `Architecture`, `AI`, `Frontend` | P3 | **Backlog** *(Bảo toàn toàn bộ V2/V3 hiện có và ghi nhận thêm định hướng nghiên cứu mở rộng đa độ tuổi V2 `V2-AGE-01..06` + cổng `AGE-G01..AGE-G06` ở trạng thái **`NOT APPROVED FOR DEVELOPMENT`**, chỉ xem xét sau `G2 Beta` và phê duyệt mới của PO — không tạo mã thẻ trùng lặp)* |
 
 ### 5.2. Kế hoạch chi tiết 9 Card cho Phase 1: Business Analysis (`HM-BA-001..009`)
 
@@ -187,6 +187,19 @@ Tất cả 9 card con thuộc Epic cha **`HM-BA-000`** (ước lượng effort t
 | `HM-BA-008` | `[P0] HM-BA-008 — Business Rules` | `docs/01-business-analysis/business-rules.md` *(công thức dinh dưỡng, `null`/snapshot, quota, consent/privacy, AI safety/115)* | `HM-BA-006`, `HM-BA-007` | `Business Analysis`, `Security`, `AI` | P0 | 1 ngày |
 | `HM-BA-009` | `[P0] HM-BA-009 — Consolidated Business Requirements (BRD)` | `docs/01-business-analysis/business-requirements.md` *(tổng hợp truy vết `F01–F09` + Cross-cutting + Out-of-Scope)* | `HM-BA-001..008` | `Business Analysis`, `Requirements`, `Documentation` | P0 | 1 ngày |
 
+### 5.3. Luồng quản trị Change Request (`HM-CR-001A..D`) & Phân tách trạng thái đề xuất
+
+Theo chiến lược quản trị thay đổi tại [HM-CR-001-all-age-strategy.md](change-requests/HM-CR-001-all-age-strategy.md), chuỗi thẻ Change Request trên Trello Board hiện có (`https://trello.com/b/WNKOLSLf/healthai`, **không tạo thẻ trùng lặp**) được tổ chức theo 4 bước tuần tự (không thay đổi 7 Lists, 13 Labels, WIP limits hay mẫu 17 trường):
+
+| Task ID | Vai trò trong vòng đời `HM-CR-001` | Phụ thuộc | Chuyển trạng thái đề xuất *(Recommended Transition — không đồng nghĩa trạng thái đã xác minh trực tiếp trên Trello)* |
+|---|---|---|---|
+| **`HM-CR-001A`** | Impact Analysis (All-Age Product Strategy) | Quyết định Option B của PO | Đề xuất trạng thái `Done` sau khi PO phê duyệt báo cáo tác động |
+| **`HM-CR-001B`** | Change Specification | `HM-CR-001A` PO Approved | Đề xuất trạng thái `Done` sau khi PO phê duyệt đặc tả ngày `14/12/2026` |
+| **`HM-CR-001C`** | Controlled Documentation Update (`7` tệp) | `HM-CR-001B` PO Approved | Đề xuất chuyển `Review` sau khi hoàn tất triển khai tài liệu và tự kiểm tra sơ bộ |
+| **`HM-CR-001D`** | Verification & Final Acceptance | `HM-CR-001C` hoàn tất | Giữ phụ thuộc sau `HM-CR-001C`; chỉ chuyển `Done` sau khi vượt đủ `CR-AC-01..11`, PO ký Final Human Acceptance và hoàn tất tích hợp Git |
+
+> **Phân tách trạng thái thực tế trên Trello:** Tài liệu này chỉ mô tả luồng chuyển đổi đề xuất; AI Coding Agent không truy cập hay cập nhật trực tiếp Trello Board. Trạng thái thực tế của các thẻ trên board do Project Owner trực tiếp quản lý và xác nhận.
+
 ---
 
 ## 6. Known Limitations & Bảo trì
@@ -202,3 +215,4 @@ Tất cả 9 card con thuộc Epic cha **`HM-BA-000`** (ước lượng effort t
 | Phiên bản | Ngày | Nội dung thay đổi |
 |---|---|---|
 | 1.0 | 10/12/2026 | Khởi tạo kế hoạch vận hành Trello Board, 7 Lists, 13 Labels, Card Template 17 trường, 23 Card cấp cao và 9 Card Phase 1 BA (`HM-SETUP-004`). |
+| 1.1 | 14/12/2026 | Cập nhật theo `HM-CR-001C`: bổ sung Mục 5.3 tài liệu hóa luồng `HM-CR-001A..D` và ghi nhận định hướng nghiên cứu mở rộng đa độ tuổi V2 (`V2-AGE-01..06`, `AGE-G01..06`, `NOT APPROVED FOR DEVELOPMENT`) trong `HM-FUT-001`; tách bạch trạng thái đề xuất với trạng thái thực tế trên Trello; giữ nguyên 7 Lists, 13 Labels, WIP limits, mẫu 17 trường và `HM-BA-001..009`. |

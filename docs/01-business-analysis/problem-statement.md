@@ -7,13 +7,13 @@
 | **Mã tài liệu / Task ID** | `HM-BA-001` |
 | **Tên tài liệu** | Problem Statement — HealthMate AI Vietnam |
 | **Giai đoạn** | Phase 1 — Business Analysis |
-| **Phiên bản** | `1.0` |
-| **Ngày lập** | `10/12/2026` |
+| **Phiên bản** | `1.1` |
+| **Ngày lập** | `10/12/2026` *(Cập nhật theo `HM-CR-001C`: `14/12/2026`)* |
 | **Project Owner** | Nguyễn Tiến Minh |
 | **Trello Card** | https://trello.com/c/h3yQncx9 |
 | **Git Branch** | `docs/hm-ba-001-problem-statement` |
 | **Git Baseline** | `a670edc` |
-| **Trạng thái** | `PO Accepted — Pending Merge` |
+| **Trạng thái** | `Updated via HM-CR-001C — Verified (HM-CR-001D) & PO Accepted (14/12/2026) — Pending Merge` |
 
 ### Quy ước phân loại bằng chứng sử dụng trong tài liệu
 
@@ -31,12 +31,13 @@ Mọi nhận định trong tài liệu này được phân loại tường minh 
 |---|---|---|
 | `1.0 — Draft` | `10/12/2026` | Khởi tạo tài liệu Problem Statement gồm 19 mục cho `HM-BA-001`, chờ Project Owner review và nghiệm thu. |
 | `1.0` | `10/12/2026` | Project Owner nghiệm thu (`PO Accepted — Pending Merge`) và hoàn thiện các tinh chỉnh cuối: ghi rõ ngưỡng MAE gram/kcal là `TBD` trước Technical POC tại `SM-03`, bổ sung ánh xạ kiểm chứng tường minh cho `PP-06` (`HM-BA-003` và kiểm thử UI/UX), điều chỉnh diễn đạt Mục 8 và làm rõ sơ đồ Mermaid thể hiện quan hệ nhân – quả giả thuyết. |
+| `1.1` | `14/12/2026` | Cập nhật có chọn lọc theo `HM-CR-001C`: tách bạch tầm nhìn dài hạn mọi lứa tuổi (`HM-CR-001`, Option B) với bài toán V1 MVP `18+` và giả thuyết mở rộng V2 (`V2-AGE-01..06`, `NOT APPROVED FOR DEVELOPMENT`, chịu `AGE-G01..AGE-G06`); chuẩn xác hóa diễn đạt nguồn dữ liệu `F04` theo `ADJ-04`; bảo toàn `100%` `PP-01..07`, `RC-01..06`, `BO-01..06`, `USP01–04`, `SM-01..08`, `ASM-01..05`, `HYP-01..08`, `OQ` và các hạng mục V2/V3 hiện có. |
 
 ---
 
 ## 2. Project Background
 
-HealthMate AI Vietnam (`HealthAI`) được khởi xướng nhằm xây dựng một trợ lý quản lý sức khỏe và dinh dưỡng cá nhân hóa, minh bạch dữ liệu và an toàn cho người trưởng thành tại Việt Nam (`Documented Project Decision` — [AGENTS.md](../../AGENTS.md), [README.md](../../README.md)).
+Theo quyết định chiến lược **`HM-CR-001` (Option B)** ([HM-CR-001-all-age-strategy.md](../05-project-management/change-requests/HM-CR-001-all-age-strategy.md)), **tầm nhìn dài hạn** của HealthMate AI Vietnam (`HealthAI`) là nền tảng quản lý sức khỏe và dinh dưỡng ưu tiên người Việt (**Vietnamese-first**) có AI hỗ trợ cho **mọi lứa tuổi** qua các giai đoạn cuộc đời và hướng tới quản lý sức khỏe gia đình theo lộ trình phân pha (*“Hiểu cơ thể – Sống khỏe mỗi ngày”*). **Trong giai đoạn V1 Web MVP hiện tại**, bài toán nghiệp vụ và phạm vi triển khai vẫn giới hạn hoàn toàn ở **người trưởng thành `18+` tại Việt Nam** (`Documented Project Decision` — [AGENTS.md](../../AGENTS.md), [README.md](../../README.md)); mọi mở rộng sang người dưới `18` tuổi là giả thuyết V2 chưa duyệt triển khai và phải vượt đủ `6` cổng `AGE-G01..AGE-G06` kèm phê duyệt phát hành tường minh của PO.
 
 - **Kết quả Phase 0 Discovery (`D01–D07`):** Ngày `10/12/2026`, Project Owner phê duyệt quyết định **`CONDITIONAL GO`** tại [feasibility-report.md](../00-discovery/feasibility-report.md): tiếp tục phân tích nghiệp vụ và phát triển Web MVP trong phạm vi `F01–F09`, nhưng **không** phát hành với dữ liệu sức khỏe thật khi chưa vượt đầy đủ cổng an toàn, bảo mật và pháp lý (`Documented Project Decision`).
 - **Lộ trình chiến lược:** Phát triển theo hướng **Web-first MVP** trước, mở rộng **Mobile** sau (dùng chung REST API); ưu tiên hoàn thiện **`G1 Demo`** (dữ liệu giả lập) trước khi xem xét **`G2 Beta`** (tối đa 20 người dùng thật) (`Documented Project Decision` — [project-roadmap.md](../05-project-management/project-roadmap.md)).
@@ -72,7 +73,7 @@ Hiện trạng theo dõi dinh dưỡng và quản lý thói quen sức khỏe c�
 
 ## 5. Core Problem Statement
 
-> **Phát biểu bài toán cốt lõi (`Unvalidated Hypothesis` — cần kiểm chứng khám phá tại `HM-BA-003`):**
+> **Phát biểu bài toán cốt lõi V1 MVP (`18+` — `Unvalidated Hypothesis` tại thời điểm lập `HM-BA-001`, đã có kiểm chứng khám phá cho người trưởng thành tại `HM-BA-003`; không bao gồm trẻ em hay hộ gia đình V2):**
 >
 > **Người trưởng thành tại Việt Nam** mong muốn chủ động theo dõi chế độ ăn uống, cân nặng và thói quen sức khỏe hằng ngày đang gặp khó khăn trong việc **ghi nhận dinh dưỡng cho bữa ăn Việt một cách nhanh chóng nhưng vẫn đủ minh bạch và đáng tin cậy**, đồng thời **thiếu một kênh thông tin sức khỏe phổ thông có ranh giới an toàn y tế và kiểm soát quyền riêng tư rõ ràng**.
 >
@@ -183,7 +184,7 @@ Trạng thái mục tiêu tập trung vào **kết quả trải nghiệm và gi�
 
 ## 10. Proposed Value Proposition
 
-> **Tuyên bố giá trị đề xuất (`Unvalidated Hypothesis` — không khẳng định độc nhất tuyệt đối trên thị trường):**
+> **Tuyên bố giá trị đề xuất cho V1 MVP (`18+` — `Unvalidated Hypothesis` — không khẳng định độc nhất tuyệt đối trên thị trường; tầm nhìn dài hạn đa độ tuổi xem [HM-CR-001-all-age-strategy.md](../05-project-management/change-requests/HM-CR-001-all-age-strategy.md)):**
 >
 > *Dành cho người trưởng thành tại Việt Nam muốn theo dõi dinh dưỡng và cân nặng một cách chủ động, **HealthMate AI Vietnam** hướng tới việc kết hợp sự tiện lợi của nhận diện món ăn hỗ trợ bởi AI với **tính minh bạch nguồn dữ liệu dinh dưỡng**, **quyền xác nhận khẩu phần thuộc về người dùng** và **ranh giới an toàn y tế – quyền riêng tư rõ ràng**, triển khai miễn phí trên nền Web trước để dễ dàng tiếp cận hằng ngày.*
 
@@ -249,7 +250,7 @@ Phạm vi bảo toàn nguyên vẹn quyết định đã phê duyệt tại [AGE
   - `F01` Authentication & Authorization
   - `F02` Health Profile
   - `F03` Health Calculator *(chuẩn BMI VN/châu Á & Mifflin-St Jeor: `Pending Validation`, nghiên cứu tại `HM-BA-007`)*
-  - `F04` Vietnamese Food Database *(mục tiêu khởi tạo: `50` nguyên liệu + `20` món Việt từ USDA CC0 & công thức có nguồn)*
+  - `F04` Vietnamese Food Database *(mục tiêu khởi tạo: `50` nguyên liệu + `20` món Việt — USDA FoodData Central là nguồn tham chiếu, món Việt có thể tính theo công thức nguyên liệu/phần ăn được/chế biến/sống-chín có truy vết nguồn; mục tiêu chờ kiểm chứng `POC-DATA`)*
   - `F05` AI Food Scanner *(AI gợi ý, người dùng bắt buộc xác nhận khẩu phần + nhập thủ công)*
   - `F06` Nutrition Diary *(lưu `nutrientSnapshot` và phiên bản nguồn)*
   - `F07` Weight Tracking
@@ -258,10 +259,11 @@ Phạm vi bảo toàn nguyên vẹn quyết định đã phê duyệt tại [AGE
 - **Yêu cầu xuyên suốt (Cross-Cutting):** Quản lý sự đồng ý (consent), quyền xem/sửa/xuất/xóa dữ liệu cá nhân, kiểm soát bảo mật P0 (`SEC01–SEC11`), giới hạn quota AI và manual fallback.
 
 ### 13.2. Ngoài phạm vi MVP (`Out-of-Scope`)
-- **Giai đoạn V2:** RAG y khoa (vector DB), thực đơn theo ngân sách VNĐ, mô hình YOLO nhận diện món Việt riêng, quét mã vạch (Open Food Facts).
-- **Giai đoạn V3:** Ứng dụng Mobile (React Native/Expo), thông báo đẩy, tích hợp thiết bị sức khỏe.
+- **Giai đoạn V2 hiện có (bảo toàn):** RAG y khoa (nguồn đã rà soát, vector DB), thực đơn theo ngân sách VNĐ (`USP03`), mô hình nhận diện món Việt riêng (gồm đề xuất YOLO), quét mã vạch (đề xuất Open Food Facts).
+- **Giả thuyết mở rộng đa độ tuổi V2 đề xuất (`HM-CR-001` — `NOT APPROVED FOR DEVELOPMENT`):** `V2-AGE-01` Family Health Profiles, `V2-AGE-02` Parent & Guardian Account Management, `V2-AGE-03` Guardian Consent & Age-Aware Authorization, `V2-AGE-04` Age-Specific Nutrition & Growth Tracking, `V2-AGE-05` Senior-Friendly Health Management, `V2-AGE-06` Age-Aware AI Health Assistant — tất cả đòi hỏi nghiên cứu, đặc tả, ngân sách riêng và vượt đủ `AGE-G01..AGE-G06` (`NOT EVALUATED / NOT PASSED`) + phê duyệt PO trước khi mở cho `< 18`.
+- **Giai đoạn V3 (bảo toàn):** Ứng dụng Mobile (Android & iOS — đề xuất React Native/Expo), thông báo/nhắc nhở, tích hợp thiết bị sức khỏe/wearable.
 - **Thương mại hóa MVP:** Không triển khai thanh toán hoặc subscription trong MVP (MVP miễn phí).
-- **Đối tượng và hành vi cấm tuyệt đối:** Không phục vụ trẻ em trong MVP; chuyển tư vấn chuyên môn đối với thai kỳ và bệnh nền phức tạp; **tuyệt đối không** chẩn đoán bệnh, kê đơn, thay đổi liều thuốc, diễn giải kết quả xét nghiệm hay thu thập CCCD, địa chỉ nhà, hồ sơ bệnh án.
+- **Đối tượng và hành vi cấm tuyệt đối trong V1 MVP:** Không phục vụ trẻ em (`< 18` tuổi), không triển khai tài khoản giám hộ, hồ sơ gia đình hay công thức nhi khoa trong V1 MVP; chuyển tư vấn chuyên môn đối với thai kỳ, cho con bú và bệnh nền phức tạp; **tuyệt đối không** chẩn đoán bệnh, kê đơn, thay đổi liều thuốc, diễn giải kết quả xét nghiệm hay thu thập CCCD, địa chỉ nhà, hồ sơ bệnh án.
 
 ---
 
@@ -273,7 +275,7 @@ Giữ đúng **5 giả định lập kế hoạch cốt lõi** dựa trên các 
 
 | Mã | Giả định (Project Assumption) | Căn cứ nguồn | Rủi ro nếu giả định sai |
 |---|---|---|---|
-| **`ASM-01`** | Tập khởi tạo `50` nguyên liệu và `20` món Việt phổ biến (từ USDA CC0 và công thức tham chiếu có nguồn) đủ làm dữ liệu hạt nhân cho `G1 Demo` và mở đầu `G2 Beta`. | [D03](../00-discovery/nutrition-data-research.md), [D07](../00-discovery/feasibility-report.md) | Độ phủ món ăn thấp khiến người dùng phải nhập tay quá nhiều → cần hiệu chỉnh danh sách món ưu tiên sau `HM-BA-003`. |
+| **`ASM-01`** | Tập khởi tạo `50` nguyên liệu và `20` món Việt phổ biến (sử dụng USDA FoodData Central làm nguồn tham chiếu và công thức tính món Việt có truy vết nguồn/chế biến/sống-chín, chờ kiểm chứng `POC-DATA`) đủ làm dữ liệu hạt nhân cho `G1 Demo` và mở đầu `G2 Beta`. | [D03](../00-discovery/nutrition-data-research.md), [D07](../00-discovery/feasibility-report.md) | Độ phủ món ăn thấp khiến người dùng phải nhập tay quá nhiều → cần hiệu chỉnh danh sách món ưu tiên sau `HM-BA-003`. |
 | **`ASM-02`** | Người trưởng thành mục tiêu chấp nhận sử dụng giao diện Web đáp ứng (Web-first MVP trên trình duyệt di động/máy tính) trước khi có ứng dụng Mobile (V3). | [D07](../00-discovery/feasibility-report.md), [AGENTS.md](../../AGENTS.md) | Giảm tần suất mở ứng dụng hằng ngày → cần tối ưu thao tác ghi bữa ăn trên mobile browser ở Phase 4. |
 | **`ASM-03`** | Kịch bản `20` người dùng hoạt động ở `G2 Beta` với hạn mức dự kiến `2` lượt quét ảnh và `3` lượt chat/người/ngày vận hành nằm trong trần ngân sách **`500.000 VNĐ/tháng`** (gồm VPS, AI API, backup mã hóa, domain và dự phòng). | [D05](../00-discovery/cost-analysis.md), [D07](../00-discovery/feasibility-report.md) | Vượt ngân sách khi token/thuế phí cao hơn dự toán → phải đo thực tế tại `POC-AI-04` và giảm phạm vi/quota thay vì giảm bảo mật P0. |
 | **`ASM-04`** | Một Solo Developer có thể triển khai Web MVP theo kiến trúc Modular Monolith và đảm bảo kiểm soát bảo mật P0 (`SEC01–SEC11`) khi tách đợt `F01–F08` trước `F09` và ưu tiên `G1 Demo` trước `G2 Beta`. | [AGENTS.md](../../AGENTS.md), [project-roadmap.md](../05-project-management/project-roadmap.md) | Kéo dài tiến độ so với checkpoint `12/01/2027` → đánh giá lại khối lượng sau Phase 1 & POC. |
@@ -300,7 +302,7 @@ Giữ đúng **5 giả định lập kế hoạch cốt lõi** dựa trên các 
 
 Toàn bộ các ràng buộc đã được Project Owner phê duyệt phải được bảo toàn xuyên suốt các pha sau (`Documented Project Decision`):
 
-1. **Đối tượng người dùng:** Chỉ phục vụ **người trưởng thành tại Việt Nam** (loại trừ trẻ em; thai kỳ và bệnh nền phức tạp chuyển tư vấn chuyên môn).
+1. **Đối tượng người dùng V1 MVP (`HM-CR-001`):** Giai đoạn V1 MVP chỉ phục vụ **người trưởng thành `18+` tại Việt Nam** (chưa phục vụ `< 18` tuổi trong V1; thai kỳ, cho con bú và bệnh nền phức tạp chuyển tư vấn chuyên môn). Mọi mở rộng theo tầm nhìn mọi lứa tuổi ở V2 bắt buộc vượt đủ `6` cổng `AGE-G01..AGE-G06` và có phê duyệt phát hành tường minh của PO.
 2. **Ngôn ngữ & bản địa hóa:** Trải nghiệm **Vietnamese-first** (tên món, đơn vị khẩu phần, thông báo lỗi, cảnh báo y tế và hướng dẫn tiếng Việt tự nhiên).
 3. **Nền tảng ưu tiên:** **Web-first MVP**; Mobile để giai đoạn V3 (dùng chung REST API).
 4. **Phạm vi chức năng:** Đúng **`F01–F09`** và yêu cầu xuyên suốt; `F09` chỉ triển khai sau khi `F01–F08` ổn định và chịu safety gate.
