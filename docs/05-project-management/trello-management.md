@@ -3,7 +3,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Mã tài liệu | HM-SETUP-004 |
-| Phiên bản | 1.1 |
+| Phiên bản | 1.2 |
 | Ngày | 14/12/2026 |
 | Project Owner | Nguyễn Tiến Minh |
 | Tên Board mục tiêu | `HealthMate AI Vietnam` |
@@ -200,6 +200,13 @@ Theo chiến lược quản trị thay đổi tại [HM-CR-001-all-age-strategy.
 
 > **Phân tách trạng thái thực tế trên Trello:** Tài liệu này chỉ mô tả luồng chuyển đổi đề xuất; AI Coding Agent không truy cập hay cập nhật trực tiếp Trello Board. Trạng thái thực tế của các thẻ trên board do Project Owner trực tiếp quản lý và xác nhận.
 
+### 5.4. Quy ước vận hành Fast-Track Batch *(PO phê duyệt ngày `14/12/2026`)*
+
+Để tăng tốc hướng tới mục tiêu **`V1 G1 Demo` (`10/01/2027`)** + polish **`11–12/01/2027`** theo [project-roadmap.md](project-roadmap.md) Mục 5.1 mà không làm suy giảm kỷ luật kiểm chứng hay an toàn:
+- **Bảo toàn cấu trúc thẻ gốc:** Giữ nguyên toàn bộ 7 Lists, 13 Domain Labels, mẫu 17 trường, danh sách Task IDs (`HM-BA-001..009`, `HM-POC-*`, `HM-REQ-*`, `HM-ARCH-*`, `HM-UI-*`, `HM-DEV-*`, `HM-QA-*`, `HM-OPS-*`), Priority, Dependencies và Acceptance Criteria riêng của từng thẻ.
+- **Ngoại lệ gộp Batch có kiểm soát:** Khi và chỉ khi Project Owner phê duyệt tường minh một kế hoạch Batch *(ví dụ Batch 01 gộp `HM-BA-006..009`)*, cho phép triển khai các thẻ cùng batch trên **1 nhánh Git, 1 vòng kiểm chứng tổng hợp, 1 vòng PO Acceptance và 1 Pull Request** (thay vì mở PR rời cho từng thẻ), trong khi vẫn báo cáo trạng thái AC độc lập theo từng Task ID. Ngoại lệ này không sửa đổi vĩnh viễn `AGENTS.md` hay quy tắc WIP chuẩn (`In Progress <= 1`) cho các task lẻ ngoài batch.
+- **Khung lịch Fast-Track tham chiếu:** Batch 01 (`14–16/12/2026`), Batch 02 (`14–18/12/2026`), Batch 03 (`16–19/12/2026`), Batch 04 (`19–20/12/2026`), Batch 05 (`21–31/12/2026`), Batch 06 (`01–07/01/2027`), Batch 07 (`08–10/01/2027`), Final Polish (`11–12/01/2027`). `G2 Beta` vẫn có điều kiện và chưa có ngày phát hành cam kết; PO cập nhật trạng thái thẻ Trello thủ công sau mỗi lần nghiệm thu/merge PR.
+
 ---
 
 ## 6. Known Limitations & Bảo trì
@@ -216,3 +223,4 @@ Theo chiến lược quản trị thay đổi tại [HM-CR-001-all-age-strategy.
 |---|---|---|
 | 1.0 | 10/12/2026 | Khởi tạo kế hoạch vận hành Trello Board, 7 Lists, 13 Labels, Card Template 17 trường, 23 Card cấp cao và 9 Card Phase 1 BA (`HM-SETUP-004`). |
 | 1.1 | 14/12/2026 | Cập nhật theo `HM-CR-001C`: bổ sung Mục 5.3 tài liệu hóa luồng `HM-CR-001A..D` và ghi nhận định hướng nghiên cứu mở rộng đa độ tuổi V2 (`V2-AGE-01..06`, `AGE-G01..06`, `NOT APPROVED FOR DEVELOPMENT`) trong `HM-FUT-001`; tách bạch trạng thái đề xuất với trạng thái thực tế trên Trello; giữ nguyên 7 Lists, 13 Labels, WIP limits, mẫu 17 trường và `HM-BA-001..009`. |
+| 1.2 | 14/12/2026 | Bổ sung thu hẹp Mục 5.4 ghi nhận quy ước vận hành Fast-Track Batch và khung lịch `14/12/2026–12/01/2027` theo phê duyệt PO ngày `14/12/2026`; bảo toàn toàn bộ Task IDs, Priority, Dependencies, AC, 7 Lists, 13 Labels và bản ghi lịch sử. |
