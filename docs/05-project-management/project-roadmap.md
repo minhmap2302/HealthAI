@@ -3,11 +3,11 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Mã tài liệu | HM-SETUP-004 |
-| Phiên bản | 1.1 |
+| Phiên bản | 1.2 |
 | Ngày | 14/12/2026 |
 | Project Owner | Nguyễn Tiến Minh |
 | Tài liệu nguồn | `AGENTS.md`, `docs/00-discovery/feasibility-report.md` (D07), `docs/05-project-management/change-requests/HM-CR-001-all-age-strategy.md` (`HM-CR-001`) |
-| Trạng thái | Updated via `HM-CR-001C` — Verified (`HM-CR-001D`) & PO Accepted (`14/12/2026`) — Pending Merge |
+| Trạng thái | Updated via Fast-Track Batch 01 (`14/12/2026` — Scheduling Sync) — Accepted by PO (`15/12/2026`) — Pending Merge |
 
 > Tài liệu này theo dõi lộ trình 11 giai đoạn, các cổng phát hành (Release Gates `G0–G3`), tiêu chí chuyển pha và rủi ro tiến độ của HealthMate AI Vietnam. Tài liệu mang tính bổ trợ cho `AGENTS.md` và không ghi đè quyết định của Project Owner hoặc phạm vi MVP (`F01–F09`) đã phê duyệt tại D07.
 
@@ -91,6 +91,21 @@ flowchart TD
   - Hoàn thành đầy đủ `G1 Demo (F01–F09)` trong 33 ngày cũng có rủi ro rất cao vì cần trải qua đầy đủ Phase 1 BA (gồm khảo sát thật và nghiên cứu công thức F03), Technical POC (cân khẩu phần, thu thập ảnh mẫu, đo chi phí/latency), Requirements, System Design, UI/UX, Fullstack Development, Testing/Security và triển khai VPS.
 - **Hành động tại checkpoint `12/01/2027`:** Không tự đặt deadline mới ở thời điểm hiện tại. Sau khi hoàn tất Phase 1 Business Analysis và Technical POC (hoặc chậm nhất tại checkpoint `12/01/2027`), Project Owner đánh giá vận tốc thực tế (`Actual Effort` từ Trello) để quyết định mốc dự kiến cho `G1 Demo` và chiến lược cắt đợt (`F01–F08` trước `F09`).
 
+### 5.1. Lịch trình Fast-Track MVP theo Batch *(PO phê duyệt ngày `14/12/2026`)*
+
+> **Phạm vi & Ranh giới Fast-Track:** Hướng tới mục tiêu **`V1 G1 Demo`** (dữ liệu giả lập; có thể tạm loại `F09` nếu chưa đạt safety gate) vào **`10/01/2027`** và hoàn thiện cuối vào **`11–12/01/2027`**. Mốc **`12/01/2027` vẫn không phải cam kết phát hành production**, **`G2 Beta` vẫn có điều kiện và chưa có ngày phát hành cam kết**, và tuyệt đối không cắt giảm an toàn y tế, bảo mật P0 (`SEC01–SEC11`), quyền riêng tư hay chuẩn bằng chứng để chạy kịp tiến độ.
+
+| Batch | Trọng tâm giai đoạn | Khung thời gian mục tiêu | Lưu ý quản trị |
+|---|---|---|---|
+| **Batch 01** | Business Analysis (`HM-BA-006..009`) & chuẩn bị Requirements | `14–16/12/2026` | 1 nhánh / 1 PR có PO phê duyệt ngoại lệ batch; giữ nguyên Task ID & AC từng task |
+| **Batch 02** | Technical POC (`HM-POC-001..004`: DATA / AI / SEC) | `14–18/12/2026` | Bắt buộc có POC Specification được PO duyệt trước khi chạy; chỉ dữ liệu giả lập |
+| **Batch 03** | Architecture & UI/UX (`HM-ARCH-001..003`, `HM-UI-001`) | `16–19/12/2026` | Giữ Modular Monolith & Shared REST API; thẩm định công cụ bổ trợ trước khi dùng |
+| **Batch 04** | Project Bootstrap (`HM-DEV-001`, `G0 Local`) | `19–20/12/2026` | Dựng khung chạy cục bộ, secrets ngoài Git |
+| **Batch 05** | Core Development (`HM-DEV-002`: `F01–F08` & Cross-cutting) | `21–31/12/2026` | Hoàn thiện ổn định `F01–F08` trước khi triển khai `F09` |
+| **Batch 06** | AI (`HM-DEV-003` có điều kiện) & QA/Security (`HM-QA-001`) | `01–07/01/2027` | Kiểm thử `SEC01–SEC11` & AI Eval; tắt công khai `F09` nếu chưa vượt safety gate |
+| **Batch 07** | Deployment (`HM-OPS-001`: `V1 G1 Demo`) | `08–10/01/2027` | Triển khai VPS/Docker/Caddy/MySQL private network bằng **dữ liệu giả lập** |
+| **Final Polish** | Rà soát, sửa lỗi & chuẩn bị checkpoint `12/01/2027` | `11–12/01/2027` | Đánh giá vận tốc & điều kiện chuyển bước `G2 Beta` (không cam kết ngày `G2`) |
+
 ---
 
 ## 6. Rủi ro lộ trình & Giới hạn hiện tại (Known Limitations)
@@ -111,3 +126,4 @@ flowchart TD
 |---|---|---|
 | 1.0 | 10/12/2026 | Khởi tạo lộ trình 11 giai đoạn, Release Gates `G0–G3` và mốc checkpoint `12/01/2027` (`HM-SETUP-004`). |
 | 1.1 | 14/12/2026 | Cập nhật theo `HM-CR-001C`: phân tách rõ V1 `18+` MVP, bảo toàn toàn bộ V2/V3 hiện có, bổ sung `6` ứng viên V2 đa độ tuổi (`V2-AGE-01..06`, `NOT APPROVED FOR DEVELOPMENT`) và `6` cổng `AGE-G01..AGE-G06` (`NOT EVALUATED / NOT PASSED`) kèm Quy tắc phổ quát `ADJ-03`; giữ nguyên `G0–G3`, ngân sách `500.000 VNĐ/tháng` và checkpoint `12/01/2027`. |
+| 1.2 | 14/12/2026 | Bổ sung thu hẹp Mục 5.1 ghi nhận lịch trình Fast-Track MVP theo Batch 01–07 + Final Polish (`14/12/2026–12/01/2027`, mục tiêu `V1 G1 Demo` `10/01/2027`) theo phê duyệt PO ngày `14/12/2026`; bảo toàn toàn bộ bản ghi lịch sử, Release Gates `G0–G3`, `G2 Beta` chưa cam kết ngày và toàn bộ ranh giới an toàn/phạm vi. |
