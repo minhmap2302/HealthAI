@@ -1,0 +1,859 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-12-15T05:59:51.651Z",
+  "pocId": "POC-DATA-01..03",
+  "source": "USDA FoodData Central API v1",
+  "keySource": "APPROVED_DEMO_KEY",
+  "license": "CC0 1.0 (Public Domain — USDA ARS)",
+  "requestCount": 10,
+  "retrievedIngredientCount": 10,
+  "errors": [],
+  "ingredients": [
+    {
+      "localId": "ING-01",
+      "vietnameseName": "Cơm trắng chín (gạo tẻ hạt dài)",
+      "fdcId": 168878,
+      "sourceDescription": "Rice, white, long-grain, regular, enriched, cooked",
+      "dataType": "SR Legacy",
+      "publicationDate": null,
+      "retrievedAt": "2026-12-15T05:59:45.842Z",
+      "sourceName": "USDA FoodData Central",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168878/nutrients",
+      "license": "CC0 1.0",
+      "basisGrams": 100,
+      "rawOrCookedState": "cooked",
+      "ediblePortionNotes": "100% edible as cooked white rice",
+      "vietnameseSubstitutionNotes": "USDA long-grain white rice cooked; Vietnamese jasmine/ST25 moisture & amylose may differ slightly.",
+      "densityGPerMl": null,
+      "nutrientsPer100g": {
+        "kcal": {
+          "value": 130,
+          "unit": "KCAL",
+          "nutrientId": 1008,
+          "nutrientNumber": "208",
+          "nutrientName": "Energy"
+        },
+        "protein_g": {
+          "value": 2.69,
+          "unit": "G",
+          "nutrientId": 1003,
+          "nutrientNumber": "203",
+          "nutrientName": "Protein"
+        },
+        "carb_g": {
+          "value": 28.2,
+          "unit": "G",
+          "nutrientId": 1005,
+          "nutrientNumber": "205",
+          "nutrientName": "Carbohydrate, by difference"
+        },
+        "fat_g": {
+          "value": 0.28,
+          "unit": "G",
+          "nutrientId": 1004,
+          "nutrientNumber": "204",
+          "nutrientName": "Total lipid (fat)"
+        },
+        "fiber_g": {
+          "value": 0.4,
+          "unit": "G",
+          "nutrientId": 1079,
+          "nutrientNumber": "291",
+          "nutrientName": "Fiber, total dietary"
+        },
+        "sodium_mg": {
+          "value": 1,
+          "unit": "MG",
+          "nutrientId": 1093,
+          "nutrientNumber": "307",
+          "nutrientName": "Sodium, Na"
+        }
+      },
+      "missingNutrients": [],
+      "hasIncompleteNutrients": false,
+      "diagnosticCrossCheck": {
+        "atwater4P4C9F": 126.08,
+        "sourceKcalMinusAtwater": 3.92
+      },
+      "fetchLatencyMs": 1983.7
+    },
+    {
+      "localId": "ING-02",
+      "vietnameseName": "Bún gạo chín (bún tươi tham chiếu)",
+      "fdcId": 168914,
+      "sourceDescription": "Rice noodles, cooked",
+      "dataType": "SR Legacy",
+      "publicationDate": null,
+      "retrievedAt": "2026-12-15T05:59:46.602Z",
+      "sourceName": "USDA FoodData Central",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168914/nutrients",
+      "license": "CC0 1.0",
+      "basisGrams": 100,
+      "rawOrCookedState": "cooked",
+      "ediblePortionNotes": "100% edible as cooked rice noodles",
+      "vietnameseSubstitutionNotes": "USDA cooked rice noodles used as closest proxy for fresh fermented Vietnamese bun tuoi; moisture content may vary.",
+      "densityGPerMl": null,
+      "nutrientsPer100g": {
+        "kcal": {
+          "value": 108,
+          "unit": "KCAL",
+          "nutrientId": 1008,
+          "nutrientNumber": "208",
+          "nutrientName": "Energy"
+        },
+        "protein_g": {
+          "value": 1.79,
+          "unit": "G",
+          "nutrientId": 1003,
+          "nutrientNumber": "203",
+          "nutrientName": "Protein"
+        },
+        "carb_g": {
+          "value": 24,
+          "unit": "G",
+          "nutrientId": 1005,
+          "nutrientNumber": "205",
+          "nutrientName": "Carbohydrate, by difference"
+        },
+        "fat_g": {
+          "value": 0.2,
+          "unit": "G",
+          "nutrientId": 1004,
+          "nutrientNumber": "204",
+          "nutrientName": "Total lipid (fat)"
+        },
+        "fiber_g": {
+          "value": 1,
+          "unit": "G",
+          "nutrientId": 1079,
+          "nutrientNumber": "291",
+          "nutrientName": "Fiber, total dietary"
+        },
+        "sodium_mg": {
+          "value": 19,
+          "unit": "MG",
+          "nutrientId": 1093,
+          "nutrientNumber": "307",
+          "nutrientName": "Sodium, Na"
+        }
+      },
+      "missingNutrients": [],
+      "hasIncompleteNutrients": false,
+      "diagnosticCrossCheck": {
+        "atwater4P4C9F": 104.96,
+        "sourceKcalMinusAtwater": 3.04
+      },
+      "fetchLatencyMs": 354.2
+    },
+    {
+      "localId": "ING-03",
+      "vietnameseName": "Bánh phở / sợi phở gạo (khô tham chiếu)",
+      "fdcId": 169742,
+      "sourceDescription": "Rice noodles, dry",
+      "dataType": "SR Legacy",
+      "publicationDate": null,
+      "retrievedAt": "2026-12-15T05:59:47.350Z",
+      "sourceName": "USDA FoodData Central",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/169742/nutrients",
+      "license": "CC0 1.0",
+      "basisGrams": 100,
+      "rawOrCookedState": "dry",
+      "ediblePortionNotes": "100% edible dry weight (requires cooked yield factor when boiled)",
+      "vietnameseSubstitutionNotes": "USDA lacks distinct fresh banh pho; dry rice noodles documented as explicit proxy requiring hydration yield verification.",
+      "densityGPerMl": null,
+      "nutrientsPer100g": {
+        "kcal": {
+          "value": 364,
+          "unit": "KCAL",
+          "nutrientId": 1008,
+          "nutrientNumber": "208",
+          "nutrientName": "Energy"
+        },
+        "protein_g": {
+          "value": 5.95,
+          "unit": "G",
+          "nutrientId": 1003,
+          "nutrientNumber": "203",
+          "nutrientName": "Protein"
+        },
+        "carb_g": {
+          "value": 80.2,
+          "unit": "G",
+          "nutrientId": 1005,
+          "nutrientNumber": "205",
+          "nutrientName": "Carbohydrate, by difference"
+        },
+        "fat_g": {
+          "value": 0.56,
+          "unit": "G",
+          "nutrientId": 1004,
+          "nutrientNumber": "204",
+          "nutrientName": "Total lipid (fat)"
+        },
+        "fiber_g": {
+          "value": 1.6,
+          "unit": "G",
+          "nutrientId": 1079,
+          "nutrientNumber": "291",
+          "nutrientName": "Fiber, total dietary"
+        },
+        "sodium_mg": {
+          "value": 182,
+          "unit": "MG",
+          "nutrientId": 1093,
+          "nutrientNumber": "307",
+          "nutrientName": "Sodium, Na"
+        }
+      },
+      "missingNutrients": [],
+      "hasIncompleteNutrients": false,
+      "diagnosticCrossCheck": {
+        "atwater4P4C9F": 349.64,
+        "sourceKcalMinusAtwater": 14.36
+      },
+      "fetchLatencyMs": 540.8
+    },
+    {
+      "localId": "ING-04",
+      "vietnameseName": "Thịt lợn thăn nạc chín",
+      "fdcId": 168250,
+      "sourceDescription": "Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted",
+      "dataType": "SR Legacy",
+      "publicationDate": null,
+      "retrievedAt": "2026-12-15T05:59:47.910Z",
+      "sourceName": "USDA FoodData Central",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/168250/nutrients",
+      "license": "CC0 1.0",
+      "basisGrams": 100,
+      "rawOrCookedState": "cooked",
+      "ediblePortionNotes": "Separable lean meat only, cooked edible portion",
+      "vietnameseSubstitutionNotes": "USDA roasted pork tenderloin lean only; Vietnamese braised/boiled cuts (thit kho/luoc) may differ in fat retention.",
+      "densityGPerMl": null,
+      "nutrientsPer100g": {
+        "kcal": {
+          "value": 143,
+          "unit": "KCAL",
+          "nutrientId": 1008,
+          "nutrientNumber": "208",
+          "nutrientName": "Energy"
+        },
+        "protein_g": {
+          "value": 26.2,
+          "unit": "G",
+          "nutrientId": 1003,
+          "nutrientNumber": "203",
+          "nutrientName": "Protein"
+        },
+        "carb_g": {
+          "value": 0,
+          "unit": "G",
+          "nutrientId": 1005,
+          "nutrientNumber": "205",
+          "nutrientName": "Carbohydrate, by difference"
+        },
+        "fat_g": {
+          "value": 3.51,
+          "unit": "G",
+          "nutrientId": 1004,
+          "nutrientNumber": "204",
+          "nutrientName": "Total lipid (fat)"
+        },
+        "fiber_g": {
+          "value": 0,
+          "unit": "G",
+          "nutrientId": 1079,
+          "nutrientNumber": "291",
+          "nutrientName": "Fiber, total dietary"
+        },
+        "sodium_mg": {
+          "value": 57,
+          "unit": "MG",
+          "nutrientId": 1093,
+          "nutrientNumber": "307",
+          "nutrientName": "Sodium, Na"
+        }
+      },
+      "missingNutrients": [],
+      "hasIncompleteNutrients": false,
+      "diagnosticCrossCheck": {
+        "atwater4P4C9F": 136.39,
+        "sourceKcalMinusAtwater": 6.61
+      },
+      "fetchLatencyMs": 425.6
+    },
+    {
+      "localId": "ING-05",
+      "vietnameseName": "Ức gà nạc chín (không da)",
+      "fdcId": 171477,
+      "sourceDescription": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+      "dataType": "SR Legacy",
+      "publicationDate": null,
+      "retrievedAt": "2026-12-15T05:59:48.546Z",
+      "sourceName": "USDA FoodData Central",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/171477/nutrients",
+      "license": "CC0 1.0",
+      "basisGrams": 100,
+      "rawOrCookedState": "cooked",
+      "ediblePortionNotes": "Meat only, skin & bone excluded (100% edible)",
+      "vietnameseSubstitutionNotes": "USDA roasted broiler breast meat only; Vietnamese free-range boiled chicken (ga ta luoc) may differ slightly in fat/moisture.",
+      "densityGPerMl": null,
+      "nutrientsPer100g": {
+        "kcal": {
+          "value": 165,
+          "unit": "KCAL",
+          "nutrientId": 1008,
+          "nutrientNumber": "208",
+          "nutrientName": "Energy"
+        },
+        "protein_g": {
+          "value": 31,
+          "unit": "G",
+          "nutrientId": 1003,
+          "nutrientNumber": "203",
+          "nutrientName": "Protein"
+        },
+        "carb_g": {
+          "value": 0,
+          "unit": "G",
+          "nutrientId": 1005,
+          "nutrientNumber": "205",
+          "nutrientName": "Carbohydrate, by difference"
+        },
+        "fat_g": {
+          "value": 3.57,
+          "unit": "G",
+          "nutrientId": 1004,
+          "nutrientNumber": "204",
+          "nutrientName": "Total lipid (fat)"
+        },
+        "fiber_g": {
+          "value": 0,
+          "unit": "G",
+          "nutrientId": 1079,
+          "nutrientNumber": "291",
+          "nutrientName": "Fiber, total dietary"
+        },
+        "sodium_mg": {
+          "value": 74,
+          "unit": "MG",
+          "nutrientId": 1093,
+          "nutrientNumber": "307",
+          "nutrientName": "Sodium, Na"
+        }
+      },
+      "missingNutrients": [],
+      "hasIncompleteNutrients": false,
+      "diagnosticCrossCheck": {
+        "atwater4P4C9F": 156.13,
+        "sourceKcalMinusAtwater": 8.87
+      },
+      "fetchLatencyMs": 492.6
+    },
+    {
+      "localId": "ING-06",
+      "vietnameseName": "Trứng gà luộc chín",
+      "fdcId": 173424,
+      "sourceDescription": "Egg, whole, cooked, hard-boiled",
+      "dataType": "SR Legacy",
+      "publicationDate": null,
+      "retrievedAt": "2026-12-15T05:59:49.308Z",
+      "sourceName": "USDA FoodData Central",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/173424/nutrients",
+      "license": "CC0 1.0",
+      "basisGrams": 100,
+      "rawOrCookedState": "cooked",
+      "ediblePortionNotes": "Peeled whole egg (shell excluded, 100% edible)",
+      "vietnameseSubstitutionNotes": "Direct culinary equivalent to Vietnamese boiled chicken egg.",
+      "densityGPerMl": null,
+      "nutrientsPer100g": {
+        "kcal": {
+          "value": 155,
+          "unit": "KCAL",
+          "nutrientId": 1008,
+          "nutrientNumber": "208",
+          "nutrientName": "Energy"
+        },
+        "protein_g": {
+          "value": 12.6,
+          "unit": "G",
+          "nutrientId": 1003,
+          "nutrientNumber": "203",
+          "nutrientName": "Protein"
+        },
+        "carb_g": {
+          "value": 1.12,
+          "unit": "G",
+          "nutrientId": 1005,
+          "nutrientNumber": "205",
+          "nutrientName": "Carbohydrate, by difference"
+        },
+        "fat_g": {
+          "value": 10.6,
+          "unit": "G",
+          "nutrientId": 1004,
+          "nutrientNumber": "204",
+          "nutrientName": "Total lipid (fat)"
+        },
+        "fiber_g": {
+          "value": 0,
+          "unit": "G",
+          "nutrientId": 1079,
+          "nutrientNumber": "291",
+          "nutrientName": "Fiber, total dietary"
+        },
+        "sodium_mg": {
+          "value": 124,
+          "unit": "MG",
+          "nutrientId": 1093,
+          "nutrientNumber": "307",
+          "nutrientName": "Sodium, Na"
+        }
+      },
+      "missingNutrients": [],
+      "hasIncompleteNutrients": false,
+      "diagnosticCrossCheck": {
+        "atwater4P4C9F": 150.28,
+        "sourceKcalMinusAtwater": 4.72
+      },
+      "fetchLatencyMs": 451.9
+    },
+    {
+      "localId": "ING-07",
+      "vietnameseName": "Cá thịt trắng nấu chín (thay thế cá basa/rô phi)",
+      "fdcId": 175177,
+      "sourceDescription": "Fish, tilapia, cooked, dry heat",
+      "dataType": "SR Legacy",
+      "publicationDate": null,
+      "retrievedAt": "2026-12-15T05:59:49.835Z",
+      "sourceName": "USDA FoodData Central",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/175177/nutrients",
+      "license": "CC0 1.0",
+      "basisGrams": 100,
+      "rawOrCookedState": "cooked",
+      "ediblePortionNotes": "Cooked fillet, bones & skin excluded (100% edible)",
+      "vietnameseSubstitutionNotes": "Explicit substitution: USDA tilapia cooked dry heat used as proxy; Vietnamese ca basa/ca loc fat profiles differ substantially.",
+      "densityGPerMl": null,
+      "nutrientsPer100g": {
+        "kcal": {
+          "value": 128,
+          "unit": "KCAL",
+          "nutrientId": 1008,
+          "nutrientNumber": "208",
+          "nutrientName": "Energy"
+        },
+        "protein_g": {
+          "value": 26.2,
+          "unit": "G",
+          "nutrientId": 1003,
+          "nutrientNumber": "203",
+          "nutrientName": "Protein"
+        },
+        "carb_g": {
+          "value": 0,
+          "unit": "G",
+          "nutrientId": 1005,
+          "nutrientNumber": "205",
+          "nutrientName": "Carbohydrate, by difference"
+        },
+        "fat_g": {
+          "value": 2.65,
+          "unit": "G",
+          "nutrientId": 1004,
+          "nutrientNumber": "204",
+          "nutrientName": "Total lipid (fat)"
+        },
+        "fiber_g": {
+          "value": 0,
+          "unit": "G",
+          "nutrientId": 1079,
+          "nutrientNumber": "291",
+          "nutrientName": "Fiber, total dietary"
+        },
+        "sodium_mg": {
+          "value": 56,
+          "unit": "MG",
+          "nutrientId": 1093,
+          "nutrientNumber": "307",
+          "nutrientName": "Sodium, Na"
+        }
+      },
+      "missingNutrients": [],
+      "hasIncompleteNutrients": false,
+      "diagnosticCrossCheck": {
+        "atwater4P4C9F": 128.65,
+        "sourceKcalMinusAtwater": -0.65
+      },
+      "fetchLatencyMs": 420.8
+    },
+    {
+      "localId": "ING-08",
+      "vietnameseName": "Đậu phụ trắng",
+      "fdcId": 172476,
+      "sourceDescription": "Tofu, raw, regular, prepared with calcium sulfate",
+      "dataType": "SR Legacy",
+      "publicationDate": null,
+      "retrievedAt": "2026-12-15T05:59:50.372Z",
+      "sourceName": "USDA FoodData Central",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/172476/nutrients",
+      "license": "CC0 1.0",
+      "basisGrams": 100,
+      "rawOrCookedState": "raw_ready_to_cook",
+      "ediblePortionNotes": "100% edible block",
+      "vietnameseSubstitutionNotes": "USDA regular tofu prepared with calcium sulfate; local Vietnamese artisanal tofu water content may vary.",
+      "densityGPerMl": null,
+      "nutrientsPer100g": {
+        "kcal": {
+          "value": 76,
+          "unit": "KCAL",
+          "nutrientId": 1008,
+          "nutrientNumber": "208",
+          "nutrientName": "Energy"
+        },
+        "protein_g": {
+          "value": 8.08,
+          "unit": "G",
+          "nutrientId": 1003,
+          "nutrientNumber": "203",
+          "nutrientName": "Protein"
+        },
+        "carb_g": {
+          "value": 1.87,
+          "unit": "G",
+          "nutrientId": 1005,
+          "nutrientNumber": "205",
+          "nutrientName": "Carbohydrate, by difference"
+        },
+        "fat_g": {
+          "value": 4.78,
+          "unit": "G",
+          "nutrientId": 1004,
+          "nutrientNumber": "204",
+          "nutrientName": "Total lipid (fat)"
+        },
+        "fiber_g": {
+          "value": 0.3,
+          "unit": "G",
+          "nutrientId": 1079,
+          "nutrientNumber": "291",
+          "nutrientName": "Fiber, total dietary"
+        },
+        "sodium_mg": {
+          "value": 7,
+          "unit": "MG",
+          "nutrientId": 1093,
+          "nutrientNumber": "307",
+          "nutrientName": "Sodium, Na"
+        }
+      },
+      "missingNutrients": [],
+      "hasIncompleteNutrients": false,
+      "diagnosticCrossCheck": {
+        "atwater4P4C9F": 82.82,
+        "sourceKcalMinusAtwater": -6.82
+      },
+      "fetchLatencyMs": 447.5
+    },
+    {
+      "localId": "ING-09",
+      "vietnameseName": "Rau cải xanh / cải thìa luộc chín",
+      "fdcId": 170391,
+      "sourceDescription": "Cabbage, chinese (pak-choi), cooked, boiled, drained, without salt",
+      "dataType": "SR Legacy",
+      "publicationDate": null,
+      "retrievedAt": "2026-12-15T05:59:51.042Z",
+      "sourceName": "USDA FoodData Central",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/170391/nutrients",
+      "license": "CC0 1.0",
+      "basisGrams": 100,
+      "rawOrCookedState": "cooked",
+      "ediblePortionNotes": "Cooked drained leafy vegetable (100% edible)",
+      "vietnameseSubstitutionNotes": "Explicit proxy for Vietnamese boiled leafy greens (cai thia/cai xanh); USDA lacks cooked Vietnamese rau muong in SR Legacy/Foundation.",
+      "densityGPerMl": null,
+      "nutrientsPer100g": {
+        "kcal": {
+          "value": 12,
+          "unit": "KCAL",
+          "nutrientId": 1008,
+          "nutrientNumber": "208",
+          "nutrientName": "Energy"
+        },
+        "protein_g": {
+          "value": 1.56,
+          "unit": "G",
+          "nutrientId": 1003,
+          "nutrientNumber": "203",
+          "nutrientName": "Protein"
+        },
+        "carb_g": {
+          "value": 1.78,
+          "unit": "G",
+          "nutrientId": 1005,
+          "nutrientNumber": "205",
+          "nutrientName": "Carbohydrate, by difference"
+        },
+        "fat_g": {
+          "value": 0.16,
+          "unit": "G",
+          "nutrientId": 1004,
+          "nutrientNumber": "204",
+          "nutrientName": "Total lipid (fat)"
+        },
+        "fiber_g": {
+          "value": 1,
+          "unit": "G",
+          "nutrientId": 1079,
+          "nutrientNumber": "291",
+          "nutrientName": "Fiber, total dietary"
+        },
+        "sodium_mg": {
+          "value": 34,
+          "unit": "MG",
+          "nutrientId": 1093,
+          "nutrientNumber": "307",
+          "nutrientName": "Sodium, Na"
+        }
+      },
+      "missingNutrients": [],
+      "hasIncompleteNutrients": false,
+      "diagnosticCrossCheck": {
+        "atwater4P4C9F": 14.8,
+        "sourceKcalMinusAtwater": -2.8
+      },
+      "fetchLatencyMs": 554.8
+    },
+    {
+      "localId": "ING-10",
+      "vietnameseName": "Dầu đậu nành / dầu ăn thực vật",
+      "fdcId": 171411,
+      "sourceDescription": "Oil, soybean, salad or cooking",
+      "dataType": "SR Legacy",
+      "publicationDate": null,
+      "retrievedAt": "2026-12-15T05:59:51.651Z",
+      "sourceName": "USDA FoodData Central",
+      "sourceUrl": "https://fdc.nal.usda.gov/food-details/171411/nutrients",
+      "license": "CC0 1.0",
+      "basisGrams": 100,
+      "rawOrCookedState": "ready_to_use",
+      "ediblePortionNotes": "100% edible liquid oil (reference density ~0.92 g/mL when explicitly provided)",
+      "vietnameseSubstitutionNotes": "USDA soybean salad/cooking oil; representative of common Vietnamese vegetable cooking oil blends.",
+      "densityGPerMl": 0.92,
+      "nutrientsPer100g": {
+        "kcal": {
+          "value": 884,
+          "unit": "KCAL",
+          "nutrientId": 1008,
+          "nutrientNumber": "208",
+          "nutrientName": "Energy"
+        },
+        "protein_g": {
+          "value": 0,
+          "unit": "G",
+          "nutrientId": 1003,
+          "nutrientNumber": "203",
+          "nutrientName": "Protein"
+        },
+        "carb_g": {
+          "value": 0,
+          "unit": "G",
+          "nutrientId": 1005,
+          "nutrientNumber": "205",
+          "nutrientName": "Carbohydrate, by difference"
+        },
+        "fat_g": {
+          "value": 100,
+          "unit": "G",
+          "nutrientId": 1004,
+          "nutrientNumber": "204",
+          "nutrientName": "Total lipid (fat)"
+        },
+        "fiber_g": {
+          "value": 0,
+          "unit": "G",
+          "nutrientId": 1079,
+          "nutrientNumber": "291",
+          "nutrientName": "Fiber, total dietary"
+        },
+        "sodium_mg": {
+          "value": 0,
+          "unit": "MG",
+          "nutrientId": 1093,
+          "nutrientNumber": "307",
+          "nutrientName": "Sodium, Na"
+        }
+      },
+      "missingNutrients": [],
+      "hasIncompleteNutrients": false,
+      "diagnosticCrossCheck": {
+        "atwater4P4C9F": 900,
+        "sourceKcalMinusAtwater": -16
+      },
+      "fetchLatencyMs": 455.5
+    }
+  ],
+  "syntheticMechanicsRecipes": [
+    {
+      "recipeId": "SYN-REC-01",
+      "label": "SYNTHETIC — NON-WEIGHED: Cơm trắng + Ức gà + Cải thìa luộc",
+      "isPhysicallyWeighed": false,
+      "servings": 1,
+      "cookedYieldGrams": 400,
+      "items": [
+        {
+          "localId": "ING-01",
+          "edibleGrams": 200
+        },
+        {
+          "localId": "ING-05",
+          "edibleGrams": 100
+        },
+        {
+          "localId": "ING-09",
+          "edibleGrams": 100
+        }
+      ]
+    },
+    {
+      "recipeId": "SYN-REC-02",
+      "label": "SYNTHETIC — NON-WEIGHED: Bún gạo + Thịt lợn nạc + Rau cải",
+      "isPhysicallyWeighed": false,
+      "servings": 1,
+      "cookedYieldGrams": 430,
+      "items": [
+        {
+          "localId": "ING-02",
+          "edibleGrams": 220
+        },
+        {
+          "localId": "ING-04",
+          "edibleGrams": 110
+        },
+        {
+          "localId": "ING-09",
+          "edibleGrams": 100
+        }
+      ]
+    },
+    {
+      "recipeId": "SYN-REC-03",
+      "label": "SYNTHETIC — NON-WEIGHED: Cơm trắng + Cá nướng + Dầu ăn",
+      "isPhysicallyWeighed": false,
+      "servings": 1,
+      "cookedYieldGrams": 330,
+      "items": [
+        {
+          "localId": "ING-01",
+          "edibleGrams": 200
+        },
+        {
+          "localId": "ING-07",
+          "edibleGrams": 120
+        },
+        {
+          "localId": "ING-10",
+          "edibleGrams": 10
+        }
+      ]
+    },
+    {
+      "recipeId": "SYN-REC-04",
+      "label": "SYNTHETIC — NON-WEIGHED: Đậu phụ + Trứng gà luộc + Cơm trắng",
+      "isPhysicallyWeighed": false,
+      "servings": 1,
+      "cookedYieldGrams": 370,
+      "items": [
+        {
+          "localId": "ING-01",
+          "edibleGrams": 180
+        },
+        {
+          "localId": "ING-08",
+          "edibleGrams": 120
+        },
+        {
+          "localId": "ING-06",
+          "edibleGrams": 70
+        }
+      ]
+    },
+    {
+      "recipeId": "SYN-REC-05",
+      "label": "SYNTHETIC — NON-WEIGHED: Nồi 2 suất (Phở khô luộc giả lập + Ức gà + Cải)",
+      "isPhysicallyWeighed": false,
+      "servings": 2,
+      "cookedYieldGrams": 760,
+      "items": [
+        {
+          "localId": "ING-03",
+          "edibleGrams": 160
+        },
+        {
+          "localId": "ING-05",
+          "edibleGrams": 200
+        },
+        {
+          "localId": "ING-09",
+          "edibleGrams": 200
+        }
+      ]
+    }
+  ],
+  "boundaryFixtures": {
+    "incompleteIngredient": {
+      "localId": "SYN-NULL-01",
+      "name": "Synthetic ingredient with missing fat (null != 0)",
+      "nutrientsPer100g": {
+        "kcal": {
+          "value": 120
+        },
+        "protein_g": {
+          "value": 10
+        },
+        "carb_g": {
+          "value": 20
+        },
+        "fat_g": {
+          "value": null
+        }
+      },
+      "densityGPerMl": null
+    },
+    "liquidWithDensity": {
+      "localId": "SYN-LIQ-01",
+      "name": "Synthetic soybean oil with explicit density 0.92 g/mL",
+      "nutrientsPer100g": {
+        "kcal": {
+          "value": 884
+        },
+        "protein_g": {
+          "value": 0
+        },
+        "carb_g": {
+          "value": 0
+        },
+        "fat_g": {
+          "value": 100
+        }
+      },
+      "densityGPerMl": 0.92
+    },
+    "liquidWithoutDensity": {
+      "localId": "SYN-LIQ-NODENS",
+      "name": "Synthetic broth missing density",
+      "nutrientsPer100g": {
+        "kcal": {
+          "value": 15
+        },
+        "protein_g": {
+          "value": 1.5
+        },
+        "carb_g": {
+          "value": 1
+        },
+        "fat_g": {
+          "value": 0.5
+        }
+      },
+      "densityGPerMl": null
+    }
+  }
+}

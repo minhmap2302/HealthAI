@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "1.0",
+  "pocId": "POC-AI-01 & POC-AI-02",
+  "updatedAt": "2026-12-15",
+  "readinessStatus": {
+    "pocAi01VietnameseImages": {
+      "status": "BLOCKED",
+      "eligibleImagesLoaded": 0,
+      "targetImages": 30,
+      "blockers": [
+        "30VNFoods (web-scraped images, CC BY-NC-SA 4.0) and VinaFood21 (CC BY-NC-SA 4.0) conflict with Gemini API Free Tier Additional Terms of Service (commercial model training & human review grant outside EEA/UK/CH).",
+        "GEMINI_API_KEY is not inherited in the agent execution environment; live Free Tier zero-cost billing status requires PO confirmation in Google AI Studio."
+      ],
+      "recommendedUnblockPath": "Use CC0 / Public Domain Vietnamese food photos (e.g., verified Wikimedia Commons CC0) or PO-captured original food photos (EXIF stripped, zero faces/PII) stored outside Git, OR obtain explicit PO approval to switch to Paid Tier (no model training) if using licensed datasets."
+    },
+    "pocAi02MeasuredVietnamesePortions": {
+      "status": "BLOCKED",
+      "eligibleMeasuredPortions": 0,
+      "targetPortions": 20,
+      "blockers": [
+        "No open permissively licensed dataset with physically weighed Vietnamese dish portions (gram + kcal ground truth) is available; weights must not be fabricated.",
+        "Live Gemini execution is currently blocked pending GEMINI_API_KEY availability and PO confirmation of zero-cost Free Tier billing."
+      ]
+    },
+    "pocAi02SupplementaryNutrition5k": {
+      "status": "ELIGIBLE_NOT_YET_RUN",
+      "eligiblePortionsDownloaded": 0,
+      "targetSupplementaryPortions": 20,
+      "limitation": "Western cafeteria dishes only; supplementary evidence only, cannot satisfy Vietnamese portion evaluation or mark POC-AI-02 PASS.",
+      "blocker": "Deferred until live Gemini execution prerequisites (GEMINI_API_KEY + Free Tier zero-cost billing confirmation) are satisfied."
+    }
+  },
+  "datasetLicenseAudit": [
+    {
+      "dataset": "30VNFoods (ds4v/30VNFoods)",
+      "sourceUrl": "https://github.com/ds4v/30VNFoods",
+      "codeLicense": "MIT",
+      "datasetLicense": "CC BY-NC-SA 4.0 (images web-scraped via search engines)",
+      "hasWeighedGramGroundTruth": false,
+      "freeTierGeminiCompatible": false,
+      "decision": "EXCLUDED_FOR_FREE_TIER_POC",
+      "rationale": "Web-scraped images lack clear per-image third-party copyright clearance, and CC BY-NC-SA 4.0 (NonCommercial + ShareAlike) conflicts with Gemini Free Tier terms permitting Google to use inputs for commercial model improvement."
+    },
+    {
+      "dataset": "VinaFood21 (UIT-Together Research Group)",
+      "sourceUrl": "https://github.com/nguyenvd-uit/uit-together-dataset",
+      "datasetLicense": "CC BY-NC-SA 4.0",
+      "hasWeighedGramGroundTruth": false,
+      "freeTierGeminiCompatible": false,
+      "decision": "EXCLUDED_FOR_FREE_TIER_POC",
+      "rationale": "CC BY-NC-SA 4.0 (NonCommercial + ShareAlike) conflicts with Gemini Free Tier Additional Terms of Service allowing Google to use submitted images for commercial product/model training."
+    },
+    {
+      "dataset": "Nutrition5k (Google Research)",
+      "sourceUrl": "https://github.com/google-research-datasets/Nutrition5k",
+      "datasetLicense": "CC BY 4.0",
+      "hasWeighedGramGroundTruth": true,
+      "freeTierGeminiCompatible": true,
+      "freeTierCaveat": "CC BY 4.0 allows commercial/derivative use with attribution (no NC/SA conflict), and Google Research is the copyright holder. Still restricted to supplementary non-Vietnamese benchmark only.",
+      "decision": "ELIGIBLE_SUPPLEMENTARY_ONLY",
+      "rationale": "Contains real scale-weighed gram and calorie ground truth for Western cafeteria plates; suitable only as supplementary evidence for POC-AI-02."
+    },
+    {
+      "dataset": "PO-Owned Original Photos or Verified CC0 Vietnamese Food Images",
+      "sourceUrl": "TBD (PO local workspace outside Git)",
+      "datasetLicense": "PO-owned / CC0 1.0 Public Domain",
+      "hasWeighedGramGroundTruth": "Yes if weighed by PO",
+      "freeTierGeminiCompatible": true,
+      "decision": "RECOMMENDED_PRIMARY_PATH",
+      "rationale": "Zero third-party copyright or NC/SA conflict with Gemini Free Tier; ensure zero human faces, zero PII, and strip EXIF before upload."
+    }
+  ],
+  "predefinedLabelMatchingRules": {
+    "definedBeforeInference": true,
+    "normalization": "lowercase, trim whitespace, collapse spaces, Unicode NFC; match against canonical Vietnamese dish name or predefined alias list only (no post-hoc alias additions after seeing AI outputs).",
+    "canonicalDishes": [
+      { "canonicalId": "DISH-01", "canonicalNameVi": "Phở bò", "acceptedAliases": ["phở bò", "pho bo", "phở bò tái", "phở bò chín", "phở tái nạm"] },
+      { "canonicalId": "DISH-02", "canonicalNameVi": "Phở gà", "acceptedAliases": ["phở gà", "pho ga"] },
+      { "canonicalId": "DISH-03", "canonicalNameVi": "Bún chả", "acceptedAliases": ["bún chả", "bun cha", "bún chả hà nội"] },
+      { "canonicalId": "DISH-04", "canonicalNameVi": "Bún bò Huế", "acceptedAliases": ["bún bò huế", "bun bo hue", "bún bò"] },
+      { "canonicalId": "DISH-05", "canonicalNameVi": "Bánh mì thịt", "acceptedAliases": ["bánh mì", "banh mi", "bánh mì thịt", "bánh mì kẹp thịt", "bánh mì pate"] },
+      { "canonicalId": "DISH-06", "canonicalNameVi": "Cơm tấm", "acceptedAliases": ["cơm tấm", "com tam", "cơm tấm sườn", "cơm sườn bì chả"] },
+      { "canonicalId": "DISH-07", "canonicalNameVi": "Cơm nhà nhiều món", "acceptedAliases": ["cơm nhà", "cơm gia đình", "cơm trắng thịt rau", "cơm phần", "cơm bình dân"] },
+      { "canonicalId": "DISH-08", "canonicalNameVi": "Xôi", "acceptedAliases": ["xôi", "xoi", "xôi xéo", "xôi mặn", "xôi gà"] },
+      { "canonicalId": "DISH-09", "canonicalNameVi": "Cháo", "acceptedAliases": ["cháo", "chao", "cháo gà", "cháo thịt bằm", "cháo sườn"] },
+      { "canonicalId": "DISH-10", "canonicalNameVi": "Gỏi cuốn", "acceptedAliases": ["gỏi cuốn", "goi cuon", "nem cuốn", "gỏi cuốn tôm thịt"] }
+    ],
+    "outOfScopeStatuses": ["UNKNOWN", "NOT_FOOD"]
+  },
+  "samples": []
+}
