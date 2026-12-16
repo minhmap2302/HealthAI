@@ -1,75 +1,137 @@
 {
-  "schemaVersion": "1.0",
-  "pocId": "POC-AI-01 & POC-AI-02",
-  "updatedAt": "2026-12-15",
+  "schemaVersion": "2.0",
+  "pocId": "POC-AI-01, POC-AI-02, POC-AI-03 & POC-AI-04",
+  "updatedAt": "2026-12-16",
   "readinessStatus": {
     "pocAi01VietnameseImages": {
       "status": "BLOCKED",
       "eligibleImagesLoaded": 0,
       "targetImages": 30,
+      "targetValidVietnameseFoodImages": 24,
+      "targetOosOrNonFoodImages": 6,
       "blockers": [
-        "30VNFoods (web-scraped images, CC BY-NC-SA 4.0) and VinaFood21 (CC BY-NC-SA 4.0) conflict with Gemini API Free Tier Additional Terms of Service (commercial model training & human review grant outside EEA/UK/CH).",
-        "GEMINI_API_KEY is not inherited in the agent execution environment; live Free Tier zero-cost billing status requires PO confirmation in Google AI Studio."
+        "0/30 verified sanitized PO-owned Vietnamese food & OOS images loaded in external data workspace.",
+        "30VNFoods and VinaFood21 carry recorded CC BY-NC-SA 4.0 terms with unverified current license/provider-processing compatibility (NOT_VERIFIED; potential incompatibility requiring legal/PO verification before any external upload).",
+        "Live Vision execution requires explicit future PO authorization, approved methodology freeze hash, and verified current Gemini Free Tier terms."
       ],
-      "recommendedUnblockPath": "Use CC0 / Public Domain Vietnamese food photos (e.g., verified Wikimedia Commons CC0) or PO-captured original food photos (EXIF stripped, zero faces/PII) stored outside Git, OR obtain explicit PO approval to switch to Paid Tier (no model training) if using licensed datasets."
+      "recommendedPrimaryPath": "Option A (POC-DEC-44): PO self-captured Vietnamese food & unambiguous non-food/unidentifiable images stored outside Git, with documented ownership, provider-processing consent, verified provider terms, verified EXIF removal, and manual visual PII screening."
     },
     "pocAi02MeasuredVietnamesePortions": {
       "status": "BLOCKED",
       "eligibleMeasuredPortions": 0,
       "targetPortions": 20,
+      "maeAcceptanceThreshold": "TBD",
       "blockers": [
-        "No open permissively licensed dataset with physically weighed Vietnamese dish portions (gram + kcal ground truth) is available; weights must not be fabricated.",
-        "Live Gemini execution is currently blocked pending GEMINI_API_KEY availability and PO confirmation of zero-cost Free Tier billing."
+        "0/20 physically weighed Vietnamese food portions (physicalMeasuredEdibleGrams + calculatedReferenceKcal_USDA) available in external data workspace; measurements must not be fabricated.",
+        "Portion evaluation depends on completed physical weighing and subsequent authorized Vision execution or approved isolated portion run."
       ]
     },
     "pocAi02SupplementaryNutrition5k": {
-      "status": "ELIGIBLE_NOT_YET_RUN",
+      "status": "NOT_VERIFIED_SUPPLEMENTARY_ONLY",
       "eligiblePortionsDownloaded": 0,
       "targetSupplementaryPortions": 20,
-      "limitation": "Western cafeteria dishes only; supplementary evidence only, cannot satisfy Vietnamese portion evaluation or mark POC-AI-02 PASS.",
-      "blocker": "Deferred until live Gemini execution prerequisites (GEMINI_API_KEY + Free Tier zero-cost billing confirmation) are satisfied."
+      "limitation": "Primarily non-Vietnamese cafeteria dishes (exact food composition not independently audited here); supplementary evidence only and cannot satisfy Vietnamese portion ground-truth requirements or mark POC-AI-02 PASS.",
+      "blocker": "Current license and Gemini Free Tier processing terms are NOT_VERIFIED; deferred unless separately verified and authorized by PO."
     }
   },
   "datasetLicenseAudit": [
     {
       "dataset": "30VNFoods (ds4v/30VNFoods)",
       "sourceUrl": "https://github.com/ds4v/30VNFoods",
-      "codeLicense": "MIT",
-      "datasetLicense": "CC BY-NC-SA 4.0 (images web-scraped via search engines)",
+      "codeLicense": "MIT (recorded, NOT_VERIFIED live)",
+      "datasetLicense": "CC BY-NC-SA 4.0 (recorded, web-scraped provenance; current terms NOT_VERIFIED)",
       "hasWeighedGramGroundTruth": false,
-      "freeTierGeminiCompatible": false,
-      "decision": "EXCLUDED_FOR_FREE_TIER_POC",
-      "rationale": "Web-scraped images lack clear per-image third-party copyright clearance, and CC BY-NC-SA 4.0 (NonCommercial + ShareAlike) conflicts with Gemini Free Tier terms permitting Google to use inputs for commercial model improvement."
+      "freeTierGeminiCompatibility": "NOT_VERIFIED_POTENTIAL_INCOMPATIBILITY",
+      "decision": "BLOCKED_PENDING_VERIFICATION",
+      "rationale": "Web-scraped images lack verified per-image copyright clearance, and recorded CC BY-NC-SA 4.0 terms may conflict with external AI Free Tier data-processing terms; excluded from Free Tier POC unless independently verified and authorized."
     },
     {
       "dataset": "VinaFood21 (UIT-Together Research Group)",
       "sourceUrl": "https://github.com/nguyenvd-uit/uit-together-dataset",
-      "datasetLicense": "CC BY-NC-SA 4.0",
+      "datasetLicense": "CC BY-NC-SA 4.0 (recorded; current terms NOT_VERIFIED)",
       "hasWeighedGramGroundTruth": false,
-      "freeTierGeminiCompatible": false,
-      "decision": "EXCLUDED_FOR_FREE_TIER_POC",
-      "rationale": "CC BY-NC-SA 4.0 (NonCommercial + ShareAlike) conflicts with Gemini Free Tier Additional Terms of Service allowing Google to use submitted images for commercial product/model training."
+      "freeTierGeminiCompatibility": "NOT_VERIFIED_POTENTIAL_INCOMPATIBILITY",
+      "decision": "BLOCKED_PENDING_VERIFICATION",
+      "rationale": "Recorded CC BY-NC-SA 4.0 terms present a potential incompatibility with external AI Free Tier processing terms and lack weighed gram ground truth; excluded unless independently verified and authorized."
     },
     {
       "dataset": "Nutrition5k (Google Research)",
       "sourceUrl": "https://github.com/google-research-datasets/Nutrition5k",
-      "datasetLicense": "CC BY 4.0",
+      "datasetLicense": "CC BY 4.0 (recorded; current terms NOT_VERIFIED)",
       "hasWeighedGramGroundTruth": true,
-      "freeTierGeminiCompatible": true,
-      "freeTierCaveat": "CC BY 4.0 allows commercial/derivative use with attribution (no NC/SA conflict), and Google Research is the copyright holder. Still restricted to supplementary non-Vietnamese benchmark only.",
-      "decision": "ELIGIBLE_SUPPLEMENTARY_ONLY",
-      "rationale": "Contains real scale-weighed gram and calorie ground truth for Western cafeteria plates; suitable only as supplementary evidence for POC-AI-02."
+      "freeTierGeminiCompatibility": "NOT_VERIFIED",
+      "decision": "SUPPLEMENTARY_ONLY_PENDING_VERIFICATION",
+      "rationale": "Contains weighed cafeteria meal records; restricted to supplementary non-Vietnamese benchmark only and cannot replace Vietnamese food ground truth."
     },
     {
-      "dataset": "PO-Owned Original Photos or Verified CC0 Vietnamese Food Images",
-      "sourceUrl": "TBD (PO local workspace outside Git)",
-      "datasetLicense": "PO-owned / CC0 1.0 Public Domain",
-      "hasWeighedGramGroundTruth": "Yes if weighed by PO",
-      "freeTierGeminiCompatible": true,
-      "decision": "RECOMMENDED_PRIMARY_PATH",
-      "rationale": "Zero third-party copyright or NC/SA conflict with Gemini Free Tier; ensure zero human faces, zero PII, and strip EXIF before upload."
+      "dataset": "PO Self-Captured Vietnamese Food Photos & Weighed Meals (Option A)",
+      "sourceUrl": "External local workspace outside Git (%USERPROFILE%\\HealthAI-POC-Data)",
+      "datasetLicense": "PO-owned original photographs",
+      "hasWeighedGramGroundTruth": "Yes when physically weighed by PO on kitchen scale with tare confirmation",
+      "freeTierGeminiCompatibility": "CONDITIONALLY_COMPATIBLE_PENDING_TERMS_VERIFICATION",
+      "decision": "APPROVED_PRIMARY_STRATEGY_POC_DEC_44",
+      "rationale": "Reduces third-party copyright risk but does not automatically eliminate all legal or provider-processing risks; requires auditable ownership, explicit upload consent, verified current provider terms, technical EXIF removal verification, and manual visual PII screening."
     }
   ],
+  "sampleDistributionRequirements": {
+    "totalImages": 30,
+    "validVietnameseFoodImages": 24,
+    "oosOrNonFoodImages": 6,
+    "validCategoryTargets": {
+      "common_single_dish": 6,
+      "noodle_or_mixed_dish": 6,
+      "multi_item_home_meal": 6,
+      "difficult_food_image": 6
+    },
+    "oosSubtypeTargets": {
+      "unambiguous_non_food": 3,
+      "unidentifiable_image": 3
+    },
+    "allowedOosSubtypes": [
+      "supported_beverage",
+      "unsupported_consumable",
+      "unidentifiable_image",
+      "unambiguous_non_food"
+    ],
+    "beverageClassificationRule": "DRA-FND-01: Do not automatically classify water or beverages as NOT_FOOD. Select unambiguous, privacy-safe non-food objects for NOT_FOOD."
+  },
+  "requiredRightsAndConsentFields": [
+    "sourceOwnership",
+    "sourceId",
+    "licenseId",
+    "rightsVerificationStatus",
+    "rightsEvidenceRef",
+    "providerUploadConsent",
+    "consentDecisionRef",
+    "providerTermsVerificationStatus",
+    "exifRemovalVerified",
+    "piiScreeningResult",
+    "sanitizedImageSha256"
+  ],
+  "methodologyFreezeContract": {
+    "freezeRequiredBeforeLive": true,
+    "freezeStorageLocation": "External evidence directory outside both Git worktrees",
+    "maeAcceptanceThreshold": "TBD",
+    "frozenElements": [
+      "manifest_content",
+      "sanitized_image_sha256_hashes",
+      "ground_truth_canonical_labels",
+      "accepted_aliases",
+      "deterministic_ingredient_matching_rules",
+      "metric_definitions",
+      "evaluation_denominators",
+      "exclusion_rules",
+      "retry_policy",
+      "original_acceptance_criteria",
+      "mae_threshold_status_tbd"
+    ]
+  },
+  "portionEvaluationRules": {
+    "afterConfirmationSimulationLabel": "GROUND_TRUTH_SIMULATION_NOT_REAL_USER",
+    "nullHandling": "NEVER_CONVERT_NULL_TO_ZERO",
+    "failureExclusionPolicy": "NEVER_SILENTLY_EXCLUDE_FAILED_ESTIMATES",
+    "nutritionReferenceDistinction": "Physical weighed edible grams are measured mass; USDA-derived calories are calculated reference estimates, not laboratory-measured ground truth."
+  },
   "predefinedLabelMatchingRules": {
     "definedBeforeInference": true,
     "normalization": "lowercase, trim whitespace, collapse spaces, Unicode NFC; match against canonical Vietnamese dish name or predefined alias list only (no post-hoc alias additions after seeing AI outputs).",

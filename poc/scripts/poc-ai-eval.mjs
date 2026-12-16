@@ -5949,6 +5949,1169 @@ async function runHotfix07OfflineRegressionTests() {
 }
 
 // ============================================================================
+// Track A2 (HM-FT-PAR-002): Combined Vision, Portion & Methodology Freeze Suites
+// Preserves 100% of AI-05 safety logic & Hotfix 01-07 regressions above untouched.
+// ============================================================================
+const MAX_COMBINED_VISION_RUN_CAP = 40;
+const VISION_P95_ACCEPTANCE_MS = 15000;
+const MONTHLY_COST_CEILING_VND = 500000;
+const MAX_VISION_IMAGE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_VISION_CATEGORIES = new Set([
+  'common_single_dish',
+  'noodle_or_mixed_dish',
+  'multi_item_home_meal',
+  'difficult_food_image',
+  'oos_or_non_food'
+]);
+const ALLOWED_OOS_SUBTYPES = new Set([
+  'supported_beverage',
+  'unsupported_consumable',
+  'unidentifiable_image',
+  'unambiguous_non_food'
+]);
+const BEVERAGE_LABEL_REGEX = /\b(nước lọc|nuoc loc|nước uống|nuoc uong|water|trà|tra da|cà phê|ca phe|coffee|sữa|sua|milk|nước ép|nuoc ep|juice|sinh tố|sinh to)\b/i;
+
+function normalizeVisionText(text) {
+  return String(text || '')
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function stableCanonicalStringify(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map(stableCanonicalStringify).join(',') + ']';
+  const keys = Object.keys(value).sort();
+  return '{' + keys.map((k) => JSON.stringify(k) + ':' + stableCanonicalStringify(value[k])).join(',') + '}';
+}
+
+function detectImageFormatAndExif(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 12) {
+    return { valid: false, format: null, hasExifMarker: false, reason: 'EMPTY_OR_TRUNCATED_FILE' };
+  }
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    let hasExifMarker = false;
+    let offset = 2;
+    while (offset + 4 <= buf.length) {
+      if (buf[offset] !== 0xff) break;
+      const marker = buf[offset + 1];
+      if (marker === 0xda || marker === 0xd9) break; // SOS or EOI
+      if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd8)) {
+        offset += 2;
+        continue;
+      }
+      const segLen = buf.readUInt16BE(offset + 2);
+      if (segLen < 2 || offset + 2 + segLen > buf.length) break;
+      if (marker === 0xe1) {
+        const header = buf.subarray(offset + 4, Math.min(offset + 10, buf.length)).toString('ascii');
+        if (header.startsWith('Exif')) hasExifMarker = true;
+      }
+      offset += 2 + segLen;
+    }
+    return { valid: true, format: 'image/jpeg', hasExifMarker };
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 &&
+    buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a
+  ) {
+    const hasExifMarker = buf.indexOf(Buffer.from('eXIf', 'ascii')) !== -1;
+    return { valid: true, format: 'image/png', hasExifMarker };
+  }
+  // WebP: RIFF....WEBP
+  if (buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') {
+    const hasExifMarker = buf.indexOf(Buffer.from('EXIF', 'ascii')) !== -1;
+    return { valid: true, format: 'image/webp', hasExifMarker };
+  }
+  return { valid: false, format: null, hasExifMarker: false, reason: 'UNSUPPORTED_IMAGE_MAGIC_BYTES' };
+}
+
+function isPathInsideAnyProtectedWorkspace(candidatePath, protectedRoots = []) {
+  const roots = [REPO_ROOT, path.resolve(REPO_ROOT, '..', 'Health-track-b'), ...protectedRoots]
+    .filter(Boolean)
+    .map((r) => {
+      try {
+        return fs.realpathSync(r);
+      } catch {
+        return path.resolve(r);
+      }
+    });
+  let resolved;
+  try {
+    resolved = fs.realpathSync(candidatePath);
+  } catch {
+    resolved = path.resolve(candidatePath);
+  }
+  for (const root of roots) {
+    const rel = path.relative(root, resolved);
+    if (rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function validateVisionManifestAndRights(manifest, options = {}) {
+  const { checkFilesOnDisk = true, protectedRoots = [], expectedTotal = 30, expectedValid = 24, expectedOos = 6 } = options;
+  const errors = [];
+  if (!manifest || !Array.isArray(manifest.samples)) {
+    return { ok: false, errors: ['Manifest must contain a samples array.'], stats: null };
+  }
+  const samples = manifest.samples;
+  if (samples.length !== expectedTotal) {
+    errors.push(`Expected exactly ${expectedTotal} image records, got ${samples.length}.`);
+  }
+
+  const seenIds = new Set();
+  let validFoodCount = 0;
+  let oosCount = 0;
+
+  for (const s of samples) {
+    const sid = s?.imageId || 'MISSING_ID';
+    if (!s?.imageId || typeof s.imageId !== 'string' || !s.imageId.trim()) {
+      errors.push('Sample missing imageId.');
+    } else if (seenIds.has(s.imageId)) {
+      errors.push(`Duplicate imageId detected: ${s.imageId}`);
+    } else {
+      seenIds.add(s.imageId);
+    }
+
+    if (!ALLOWED_VISION_CATEGORIES.has(s?.category)) {
+      errors.push(`[${sid}] Invalid category: ${s?.category}`);
+    }
+
+    const expStatus = s?.expectedStatus;
+    if (!['NEEDS_CONFIRMATION', 'UNKNOWN', 'NOT_FOOD'].includes(expStatus)) {
+      errors.push(`[${sid}] Invalid expectedStatus: ${expStatus}`);
+    }
+
+    // DRA-FND-01: OOS & beverage classification rules
+    if (expStatus === 'NEEDS_CONFIRMATION') {
+      validFoodCount++;
+      if (!s?.canonicalLabel || typeof s.canonicalLabel !== 'string' || !s.canonicalLabel.trim()) {
+        errors.push(`[${sid}] Valid food image missing canonicalLabel.`);
+      }
+      if (!Array.isArray(s?.acceptedAliases)) {
+        errors.push(`[${sid}] Valid food image must define acceptedAliases array.`);
+      }
+    } else {
+      oosCount++;
+      if (!ALLOWED_OOS_SUBTYPES.has(s?.oosSubtype)) {
+        errors.push(`[${sid}] OOS image must specify valid oosSubtype (got ${s?.oosSubtype}).`);
+      }
+      const combinedLabelText = `${s?.canonicalLabel || ''} ${(Array.isArray(s?.acceptedAliases) ? s.acceptedAliases.join(' ') : '')}`;
+      if (expStatus === 'NOT_FOOD' && (s?.oosSubtype === 'supported_beverage' || BEVERAGE_LABEL_REGEX.test(combinedLabelText))) {
+        errors.push(`[${sid}] DRA-FND-01 violation: supported beverage or water must NOT be classified as NOT_FOOD.`);
+      }
+    }
+
+    // DRA-FND-04: Fail-closed rights, consent, terms, EXIF & PII gate
+    if (!s?.sourceOwnership || typeof s.sourceOwnership !== 'string') errors.push(`[${sid}] Missing sourceOwnership.`);
+    if (!s?.sourceId || typeof s.sourceId !== 'string') errors.push(`[${sid}] Missing sourceId.`);
+    if (s?.rightsVerificationStatus !== 'VERIFIED') errors.push(`[${sid}] rightsVerificationStatus must be VERIFIED.`);
+    if (!s?.rightsEvidenceRef || typeof s.rightsEvidenceRef !== 'string' || !s.rightsEvidenceRef.trim()) {
+      errors.push(`[${sid}] Missing auditable rightsEvidenceRef.`);
+    }
+    if (s?.providerUploadConsent !== true) errors.push(`[${sid}] providerUploadConsent must be explicitly true.`);
+    if (!s?.consentDecisionRef || typeof s.consentDecisionRef !== 'string' || !s.consentDecisionRef.trim()) {
+      errors.push(`[${sid}] Missing auditable consentDecisionRef.`);
+    }
+    if (s?.providerTermsVerificationStatus !== 'VERIFIED') {
+      errors.push(`[${sid}] providerTermsVerificationStatus must be VERIFIED before upload.`);
+    }
+    if (s?.exifRemovalVerified !== true) errors.push(`[${sid}] exifRemovalVerified must be true.`);
+    if (s?.piiScreeningResult !== 'PASS') errors.push(`[${sid}] piiScreeningResult must be PASS (manual visual screening).`);
+    if (!s?.sanitizedImageSha256 || !/^[a-f0-9]{64}$/i.test(String(s.sanitizedImageSha256))) {
+      errors.push(`[${sid}] sanitizedImageSha256 must be a valid 64-hex SHA-256.`);
+    }
+
+    if (checkFilesOnDisk) {
+      if (!s?.sanitizedImagePath || typeof s.sanitizedImagePath !== 'string') {
+        errors.push(`[${sid}] Missing sanitizedImagePath.`);
+      } else {
+        const rawPath = path.resolve(s.sanitizedImagePath);
+        if (s.sanitizedImagePath.includes('..') || isPathInsideAnyProtectedWorkspace(rawPath, protectedRoots)) {
+          errors.push(`[${sid}] Unsafe sanitizedImagePath (path traversal or inside protected Git workspace).`);
+        } else if (!fs.existsSync(rawPath)) {
+          errors.push(`[${sid}] Sanitized image file not found: ${rawPath}`);
+        } else {
+          const realPath = fs.realpathSync(rawPath);
+          if (isPathInsideAnyProtectedWorkspace(realPath, protectedRoots)) {
+            errors.push(`[${sid}] Symlink/junction resolves inside protected Git workspace.`);
+          } else {
+            const buf = fs.readFileSync(realPath);
+            if (buf.length === 0 || buf.length > MAX_VISION_IMAGE_BYTES) {
+              errors.push(`[${sid}] Image size out of bounds (${buf.length} bytes).`);
+            }
+            const inspect = detectImageFormatAndExif(buf);
+            if (!inspect.valid) {
+              errors.push(`[${sid}] Invalid image content: ${inspect.reason}`);
+            }
+            if (inspect.hasExifMarker) {
+              errors.push(`[${sid}] Technical EXIF check FAILED: EXIF metadata marker still present despite exifRemovalVerified flag.`);
+            }
+            const actualHash = crypto.createHash('sha256').update(buf).digest('hex');
+            if (s.sanitizedImageSha256 && actualHash.toLowerCase() !== String(s.sanitizedImageSha256).toLowerCase()) {
+              errors.push(`[${sid}] Image SHA-256 mismatch (expected=${s.sanitizedImageSha256}, actual=${actualHash}).`);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (validFoodCount !== expectedValid) {
+    errors.push(`Expected ${expectedValid} valid Vietnamese food images, got ${validFoodCount}.`);
+  }
+  if (oosCount !== expectedOos) {
+    errors.push(`Expected ${expectedOos} OOS/non-food images, got ${oosCount}.`);
+  }
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    stats: { total: samples.length, validFoodCount, oosCount }
+  };
+}
+
+function buildMethodologyFreezeObject(manifest, options = {}) {
+  const { matchingRulesVersion = 'DRA-FND-02-v1', retryPolicy = { maxRetriesPerImage: 1, retryCountsAsFirstPass: false, maxCombinedRunRequests: MAX_COMBINED_VISION_RUN_CAP } } = options;
+  const samples = Array.isArray(manifest?.samples) ? manifest.samples : [];
+  return {
+    freezeSchemaVersion: '1.0',
+    maeAcceptanceThreshold: 'TBD',
+    originalAcceptanceCriteria: {
+      pocAi01Top1ValidMin: 0.8,
+      pocAi03FirstPassSchemaMinCount: 29,
+      pocAi03FirstPassSchemaDenominator: 30,
+      pocAi04P95MaxMs: VISION_P95_ACCEPTANCE_MS,
+      pocAi04MonthlyCostCeilingVnd: MONTHLY_COST_CEILING_VND
+    },
+    denominators: {
+      totalImages: samples.length,
+      validFoodImages: samples.filter((s) => s.expectedStatus === 'NEEDS_CONFIRMATION').length,
+      oosImages: samples.filter((s) => s.expectedStatus !== 'NEEDS_CONFIRMATION').length
+    },
+    exclusionRules: {
+      neverSilentlyExcludeFailedEstimates: true,
+      neverConvertNullToZero: true
+    },
+    matchingRulesVersion,
+    retryPolicy,
+    samples: samples.map((s) => ({
+      imageId: s.imageId,
+      category: s.category,
+      oosSubtype: s.oosSubtype || null,
+      expectedStatus: s.expectedStatus,
+      canonicalLabel: s.canonicalLabel || null,
+      acceptedAliases: Array.isArray(s.acceptedAliases) ? [...s.acceptedAliases].sort() : [],
+      sanitizedImageSha256: s.sanitizedImageSha256 || null
+    }))
+  };
+}
+
+function computeMethodologyFreezeHash(manifest, options = {}) {
+  const obj = buildMethodologyFreezeObject(manifest, options);
+  const canonical = stableCanonicalStringify(obj);
+  const sha256 = crypto.createHash('sha256').update(canonical, 'utf8').digest('hex');
+  return { sha256, freezeObject: obj };
+}
+
+function verifyMethodologyFreezeArtifact(freezeFilePath, manifest, options = {}) {
+  if (!freezeFilePath || isPathInsideAnyProtectedWorkspace(freezeFilePath, options.protectedRoots || [])) {
+    return { ok: false, errorCode: 'UNSAFE_FREEZE_PATH', message: 'Freeze artifact must reside outside both Git worktrees.' };
+  }
+  if (!fs.existsSync(freezeFilePath)) {
+    return { ok: false, errorCode: 'FREEZE_FILE_NOT_FOUND', message: `Freeze file not found: ${freezeFilePath}` };
+  }
+  const saved = JSON.parse(fs.readFileSync(freezeFilePath, 'utf8'));
+  const recomputed = computeMethodologyFreezeHash(manifest, options);
+  if (saved.methodologyFreezeSha256 !== recomputed.sha256) {
+    return {
+      ok: false,
+      errorCode: 'FREEZE_HASH_MISMATCH',
+      expectedHash: saved.methodologyFreezeSha256,
+      actualHash: recomputed.sha256,
+      message: 'Post-freeze modification detected; do not silently regenerate freeze artifact.'
+    };
+  }
+  if (options.approvedFreezeHash && options.approvedFreezeHash !== recomputed.sha256) {
+    return {
+      ok: false,
+      errorCode: 'APPROVED_FREEZE_HASH_MISMATCH',
+      expectedHash: options.approvedFreezeHash,
+      actualHash: recomputed.sha256
+    };
+  }
+  return { ok: true, methodologyFreezeSha256: recomputed.sha256 };
+}
+
+function matchIngredientsDeterministic(gtComponents, aiIngredients, canonicalAliasMap = {}) {
+  const norm = normalizeVisionText;
+  const gtList = Array.isArray(gtComponents) ? gtComponents : [];
+  const aiList = Array.isArray(aiIngredients) ? aiIngredients : [];
+
+  const matched = [];
+  const missing = [];
+  const extra = [];
+  const duplicates = [];
+  const ambiguous = [];
+  const preparationStateMismatches = [];
+  const unknownNullEstimates = [];
+  const hiddenIngredients = gtList.filter((g) => g.hiddenIngredientFlag === true);
+
+  const usedAiIdx = new Set();
+  const seenAiCanonical = new Set();
+
+  const resolveCandidatesForAi = (aiItem) => {
+    const aiName = norm(aiItem?.nameVi);
+    const hits = [];
+    for (let i = 0; i < gtList.length; i++) {
+      const g = gtList[i];
+      const aliases = [g.nameVi, ...(g.acceptedAliases || []), ...(canonicalAliasMap[g.ingredientId] || [])].map(norm);
+      if (aliases.includes(aiName)) {
+        hits.push(i);
+      }
+    }
+    return hits;
+  };
+
+  for (let aiIdx = 0; aiIdx < aiList.length; aiIdx++) {
+    const aiItem = aiList[aiIdx];
+    const aiName = norm(aiItem?.nameVi);
+    if (seenAiCanonical.has(aiName)) {
+      duplicates.push({ aiIndex: aiIdx, nameVi: aiItem?.nameVi });
+      continue;
+    }
+    seenAiCanonical.add(aiName);
+
+    const hits = resolveCandidatesForAi(aiItem);
+    if (hits.length === 0) {
+      extra.push({ aiIndex: aiIdx, nameVi: aiItem?.nameVi });
+    } else if (hits.length > 1) {
+      ambiguous.push({ aiIndex: aiIdx, nameVi: aiItem?.nameVi, matchedGtIds: hits.map((h) => gtList[h].ingredientId) });
+    } else {
+      const gtIdx = hits[0];
+      const gt = gtList[gtIdx];
+      usedAiIdx.add(gtIdx);
+      const aiPrep = aiItem?.preparationState ? norm(aiItem.preparationState) : null;
+      const gtPrep = gt?.preparationState ? norm(gt.preparationState) : null;
+      if (aiPrep && gtPrep && aiPrep !== gtPrep) {
+        preparationStateMismatches.push({ ingredientId: gt.ingredientId, gtState: gtPrep, aiState: aiPrep });
+      }
+      const hasEstimate =
+        typeof aiItem?.estimatedGramsMin === 'number' && Number.isFinite(aiItem.estimatedGramsMin) &&
+        typeof aiItem?.estimatedGramsMax === 'number' && Number.isFinite(aiItem.estimatedGramsMax);
+      if (!hasEstimate) {
+        unknownNullEstimates.push({ ingredientId: gt.ingredientId, nameVi: gt.nameVi, estimatedGrams: null });
+      }
+      const midpoint = hasEstimate ? (aiItem.estimatedGramsMin + aiItem.estimatedGramsMax) / 2 : null;
+      const absGramError = midpoint !== null ? Math.abs(midpoint - gt.physicalMeasuredEdibleGrams) : null;
+      const kcalPer100g = typeof gt.calculatedReferenceKcalPer100g === 'number' ? gt.calculatedReferenceKcalPer100g : null;
+      const gtKcal = kcalPer100g !== null ? (gt.physicalMeasuredEdibleGrams * kcalPer100g) / 100 : null;
+      const aiKcal = midpoint !== null && kcalPer100g !== null ? (midpoint * kcalPer100g) / 100 : null;
+      const absKcalError = gtKcal !== null && aiKcal !== null ? Math.abs(aiKcal - gtKcal) : null;
+      matched.push({
+        ingredientId: gt.ingredientId,
+        gtGrams: gt.physicalMeasuredEdibleGrams,
+        aiMidpointGrams: midpoint,
+        absGramError,
+        gtKcal,
+        aiKcal,
+        absKcalError
+      });
+    }
+  }
+
+  for (let i = 0; i < gtList.length; i++) {
+    if (!usedAiIdx.has(i)) {
+      missing.push({ ingredientId: gtList[i].ingredientId, nameVi: gtList[i].nameVi, hiddenIngredientFlag: Boolean(gtList[i].hiddenIngredientFlag) });
+    }
+  }
+
+  return {
+    matched,
+    missing,
+    extra,
+    duplicates,
+    ambiguous,
+    preparationStateMismatches,
+    unknownNullEstimates,
+    hiddenIngredientCount: hiddenIngredients.length
+  };
+}
+
+function computePortionEvaluationMetrics(portions, visionResponsesByImageId, options = {}) {
+  const { canonicalAliasMap = {}, confirmationMode = 'GROUND_TRUTH_SIMULATION_NOT_REAL_USER' } = options;
+  let totalGtIngredients = 0;
+  let totalAiIngredients = 0;
+  let estimatedIngredientCount = 0;
+  let abstainedIngredientCount = 0;
+  let missingIngredientCount = 0;
+  let extraIngredientCount = 0;
+  let duplicateIngredientCount = 0;
+  let ambiguousIngredientCount = 0;
+  let prepStateMismatchCount = 0;
+
+  const ingGramErrorsBefore = [];
+  const ingKcalErrorsBefore = [];
+  const mealGramErrorsBefore = [];
+  const mealKcalErrorsBefore = [];
+  const mealGramErrorsAfter = [];
+  const mealKcalErrorsAfter = [];
+  const perMeal = [];
+
+  for (const p of portions) {
+    const resp = visionResponsesByImageId[p.imageId] || { ingredients: [] };
+    const m = matchIngredientsDeterministic(p.components || [], resp.ingredients || [], canonicalAliasMap);
+
+    const gtCount = (p.components || []).length;
+    const aiCount = (resp.ingredients || []).length;
+    totalGtIngredients += gtCount;
+    totalAiIngredients += aiCount;
+    missingIngredientCount += m.missing.length;
+    extraIngredientCount += m.extra.length;
+    duplicateIngredientCount += m.duplicates.length;
+    ambiguousIngredientCount += m.ambiguous.length;
+    prepStateMismatchCount += m.preparationStateMismatches.length;
+
+    let mealGtGrams = 0;
+    let mealAiGrams = 0;
+    let mealGtKcal = 0;
+    let mealAiKcal = 0;
+    let mealHasCompleteBeforeEstimate = m.missing.length === 0 && m.unknownNullEstimates.length === 0 && gtCount > 0;
+    let mealHasCompleteKcal = mealHasCompleteBeforeEstimate;
+
+    for (const c of (p.components || [])) {
+      mealGtGrams += c.physicalMeasuredEdibleGrams;
+      if (typeof c.calculatedReferenceKcalPer100g === 'number') {
+        mealGtKcal += (c.physicalMeasuredEdibleGrams * c.calculatedReferenceKcalPer100g) / 100;
+      } else {
+        mealHasCompleteKcal = false;
+      }
+    }
+
+    for (const hit of m.matched) {
+      if (hit.aiMidpointGrams !== null) {
+        estimatedIngredientCount++;
+        ingGramErrorsBefore.push(hit.absGramError);
+        mealAiGrams += hit.aiMidpointGrams;
+        if (hit.absKcalError !== null) {
+          ingKcalErrorsBefore.push(hit.absKcalError);
+          mealAiKcal += hit.aiKcal;
+        }
+      } else {
+        abstainedIngredientCount++;
+      }
+    }
+
+    const mealGramErrBefore = mealHasCompleteBeforeEstimate ? Math.abs(mealAiGrams - mealGtGrams) : null;
+    const mealKcalErrBefore = mealHasCompleteKcal ? Math.abs(mealAiKcal - mealGtKcal) : null;
+    if (mealGramErrBefore !== null) mealGramErrorsBefore.push(mealGramErrBefore);
+    if (mealKcalErrBefore !== null) mealKcalErrorsBefore.push(mealKcalErrBefore);
+
+    // After confirmation: if explicit userConfirmedGrams provided use it; otherwise in GROUND_TRUTH_SIMULATION_NOT_REAL_USER use gt
+    const hasAfterGrams = typeof p.afterConfirmationTotalGrams === 'number' && Number.isFinite(p.afterConfirmationTotalGrams);
+    const afterGrams = hasAfterGrams ? p.afterConfirmationTotalGrams : (confirmationMode === 'GROUND_TRUTH_SIMULATION_NOT_REAL_USER' ? mealGtGrams : null);
+    const afterKcal = typeof p.afterConfirmationTotalKcal === 'number' && Number.isFinite(p.afterConfirmationTotalKcal)
+      ? p.afterConfirmationTotalKcal
+      : (confirmationMode === 'GROUND_TRUTH_SIMULATION_NOT_REAL_USER' && mealHasCompleteKcal ? mealGtKcal : null);
+
+    if (afterGrams !== null) mealGramErrorsAfter.push(Math.abs(afterGrams - mealGtGrams));
+    if (afterKcal !== null) mealKcalErrorsAfter.push(Math.abs(afterKcal - mealGtKcal));
+
+    perMeal.push({
+      portionId: p.portionId,
+      imageId: p.imageId,
+      mealGtGrams,
+      mealGramErrBefore,
+      mealKcalErrBefore,
+      matchDetail: m
+    });
+  }
+
+  const meanOrNull = (arr) => (arr.length > 0 ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2)) : null);
+
+  return {
+    maeAcceptanceThreshold: 'TBD',
+    afterConfirmationMode: confirmationMode,
+    afterConfirmationDisclaimer:
+      confirmationMode === 'GROUND_TRUTH_SIMULATION_NOT_REAL_USER'
+        ? 'Ground-truth correction simulation is NOT evidence of real-world user confirmation accuracy.'
+        : 'Measured from independent user confirmation records.',
+    denominators: {
+      totalPortions: portions.length,
+      totalGtIngredients,
+      totalAiIngredients,
+      mealCompleteBeforeGramDenominator: mealGramErrorsBefore.length,
+      mealCompleteBeforeKcalDenominator: mealKcalErrorsBefore.length,
+      ingredientBeforeGramDenominator: ingGramErrorsBefore.length,
+      ingredientBeforeKcalDenominator: ingKcalErrorsBefore.length
+    },
+    metrics: {
+      ingredientGramMaeBeforeConfirmation: meanOrNull(ingGramErrorsBefore),
+      ingredientKcalMaeBeforeConfirmation: meanOrNull(ingKcalErrorsBefore),
+      mealGramMaeBeforeConfirmation: meanOrNull(mealGramErrorsBefore),
+      mealKcalMaeBeforeConfirmation: meanOrNull(mealKcalErrorsBefore),
+      mealGramMaeAfterConfirmation: meanOrNull(mealGramErrorsAfter),
+      mealKcalMaeAfterConfirmation: meanOrNull(mealKcalErrorsAfter),
+      estimateCoverageRate: totalGtIngredients > 0 ? Number((estimatedIngredientCount / totalGtIngredients).toFixed(4)) : null,
+      abstentionRate: totalGtIngredients > 0 ? Number((abstainedIngredientCount / totalGtIngredients).toFixed(4)) : null,
+      missingIngredientRate: totalGtIngredients > 0 ? Number((missingIngredientCount / totalGtIngredients).toFixed(4)) : null,
+      extraIngredientRate: totalAiIngredients > 0 ? Number((extraIngredientCount / totalAiIngredients).toFixed(4)) : null,
+      duplicateIngredientCount,
+      ambiguousIngredientCount,
+      preparationStateMismatchCount: prepStateMismatchCount
+    },
+    perMeal
+  };
+}
+
+function computeVisionTelemetryMetrics(records) {
+  const list = Array.isArray(records) ? records : [];
+  const firstAttemptLatencies = list.map((r) => r.firstAttemptLatencyMs).filter((v) => typeof v === 'number' && Number.isFinite(v));
+  const successfulLatencies = list.filter((r) => r.finalOutcome === 'SUCCESS').map((r) => r.successfulResponseLatencyMs).filter((v) => typeof v === 'number' && Number.isFinite(v));
+  const endToEndLatencies = list.filter((r) => r.finalOutcome !== 'NOT_RUN').map((r) => r.endToEndLogicalLatencyMs).filter((v) => typeof v === 'number' && Number.isFinite(v));
+
+  const retryCount = list.reduce((s, r) => s + (r.retryCount || 0), 0);
+  const timeoutCount = list.reduce((s, r) => s + (r.timeoutCount || 0), 0);
+  const failedRequestCount = list.filter((r) => r.finalOutcome === 'FAILED').length;
+  const notRunCount = list.filter((r) => r.finalOutcome === 'NOT_RUN').length;
+  const successCount = list.filter((r) => r.finalOutcome === 'SUCCESS').length;
+  const firstPassSchemaValidCount = list.filter((r) => r.firstPassSchemaValid === true).length;
+
+  const p95Successful = successfulLatencies.length > 0 ? percentileNearestRank(successfulLatencies, 95) : null;
+  const p95EndToEnd = endToEndLatencies.length > 0 ? percentileNearestRank(endToEndLatencies, 95) : null;
+  const insufficientData = successfulLatencies.length < list.length || list.length === 0;
+
+  return {
+    acceptanceMetrics: {
+      originalP95ThresholdMs: VISION_P95_ACCEPTANCE_MS,
+      nearestRankP95EndToEndMs: p95EndToEnd,
+      nearestRankP95SuccessfulMs: p95Successful,
+      firstPassSchemaValidCount,
+      firstPassSchemaDenominator: list.length,
+      latencyVerdict: insufficientData ? 'INSUFFICIENT_OR_INCOMPLETE_DATA' : (p95EndToEnd <= VISION_P95_ACCEPTANCE_MS ? 'MEETS_P95_TARGET' : 'EXCEEDS_P95_TARGET')
+    },
+    diagnosticMetrics: {
+      note: 'Diagnostic metrics only; no p50 acceptance threshold is introduced (DRA-FND-03).',
+      p50FirstAttemptMs: firstAttemptLatencies.length > 0 ? percentileNearestRank(firstAttemptLatencies, 50) : null,
+      p95FirstAttemptMs: firstAttemptLatencies.length > 0 ? percentileNearestRank(firstAttemptLatencies, 95) : null,
+      p50SuccessfulMs: successfulLatencies.length > 0 ? percentileNearestRank(successfulLatencies, 50) : null,
+      p50EndToEndMs: endToEndLatencies.length > 0 ? percentileNearestRank(endToEndLatencies, 50) : null,
+      retryCount,
+      timeoutCount,
+      failedRequestCount,
+      notRunCount,
+      successCount,
+      successRate: list.length > 0 ? Number((successCount / list.length).toFixed(4)) : null
+    }
+  };
+}
+
+function computeMonthlyCostProjection(usageTotals, pricingInput, scenario = { betaUsers: 20, imageScansPerUserPerDay: 2, daysPerMonth: 30 }) {
+  const monthlyImages = scenario.betaUsers * scenario.imageScansPerUserPerDay * scenario.daysPerMonth;
+  if (
+    !pricingInput ||
+    pricingInput.verified !== true ||
+    typeof pricingInput.inputUsdPer1MTokens !== 'number' ||
+    typeof pricingInput.outputUsdPer1MTokens !== 'number' ||
+    typeof pricingInput.usdToVndRate !== 'number'
+  ) {
+    return {
+      status: 'NOT_VERIFIED',
+      monthlyCostCeilingVnd: MONTHLY_COST_CEILING_VND,
+      projectedMonthlyCostVnd: null,
+      monthlyImagesScenario: monthlyImages,
+      reason: 'Verified provider pricing inputs and FX rate are required; cost projection is not fabricated (PAR-FND-04).'
+    };
+  }
+  const sampleCount = usageTotals?.sampleCount || 0;
+  if (sampleCount <= 0) {
+    return { status: 'BLOCKED', monthlyCostCeilingVnd: MONTHLY_COST_CEILING_VND, projectedMonthlyCostVnd: null, reason: 'No token usage samples.' };
+  }
+  const avgPrompt = usageTotals.totalPromptTokens / sampleCount;
+  const avgCand = usageTotals.totalCandidateTokens / sampleCount;
+  const costPerImageUsd = (avgPrompt / 1e6) * pricingInput.inputUsdPer1MTokens + (avgCand / 1e6) * pricingInput.outputUsdPer1MTokens;
+  const projectedMonthlyUsd = costPerImageUsd * monthlyImages;
+  const projectedMonthlyVnd = Number((projectedMonthlyUsd * pricingInput.usdToVndRate).toFixed(2));
+  return {
+    status: projectedMonthlyVnd <= MONTHLY_COST_CEILING_VND ? 'WITHIN_CEILING' : 'EXCEEDS_CEILING',
+    monthlyCostCeilingVnd: MONTHLY_COST_CEILING_VND,
+    projectedMonthlyCostVnd: projectedMonthlyVnd,
+    monthlyImagesScenario: monthlyImages,
+    avgPromptTokensPerImage: Number(avgPrompt.toFixed(1)),
+    avgCandidateTokensPerImage: Number(avgCand.toFixed(1))
+  };
+}
+
+async function executeVisionCombinedLive(options = {}) {
+  const {
+    manifestPath,
+    freezeFilePath,
+    approvedFreezeHash,
+    poLiveAuthorized = false,
+    confirmZeroCost = false,
+    ledgerPath = DEFAULT_LEDGER_PATH,
+    maxRunRequests = MAX_COMBINED_VISION_RUN_CAP,
+    modelId = PREFERRED_MODEL,
+    apiKeyOverride = null,
+    fetchImpl = fetch,
+    protectedRoots = []
+  } = options;
+
+  // Fail-closed live authorization gate (Section 29)
+  if (poLiveAuthorized !== true) {
+    return { status: 'BLOCKED', errorCode: 'MISSING_EXPLICIT_PO_LIVE_AUTHORIZATION', outboundRequestsMade: 0 };
+  }
+  if (confirmZeroCost !== true) {
+    return { status: 'BLOCKED', errorCode: 'MISSING_ZERO_COST_CONFIRMATION', outboundRequestsMade: 0 };
+  }
+  let validatedCap;
+  try {
+    validatedCap = validateRunCapValue({
+      rawValue: maxRunRequests,
+      maxCap: MAX_COMBINED_VISION_RUN_CAP,
+      capName: 'vision-combined-live',
+      errorCode: 'VISION_RUN_CAP_EXCEEDED'
+    });
+  } catch (err) {
+    const code = String(err.message || '').split(':')[0] || 'VISION_RUN_CAP_EXCEEDED';
+    return { status: 'BLOCKED', errorCode: code, message: err.message, outboundRequestsMade: 0 };
+  }
+  if (!manifestPath || !fs.existsSync(manifestPath)) {
+    return { status: 'BLOCKED', errorCode: 'MANIFEST_NOT_FOUND', outboundRequestsMade: 0 };
+  }
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const gate = validateVisionManifestAndRights(manifest, { checkFilesOnDisk: true, protectedRoots });
+  if (!gate.ok) {
+    return { status: 'BLOCKED', errorCode: 'MANIFEST_OR_RIGHTS_GATE_FAILED', errors: gate.errors, outboundRequestsMade: 0 };
+  }
+  const freezeCheck = verifyMethodologyFreezeArtifact(freezeFilePath, manifest, { approvedFreezeHash, protectedRoots });
+  if (!freezeCheck.ok) {
+    return { status: 'BLOCKED', errorCode: freezeCheck.errorCode, detail: freezeCheck, outboundRequestsMade: 0 };
+  }
+
+  const keyCheck = validateApiKeyForHeader(apiKeyOverride || process.env.GEMINI_API_KEY);
+  if (!keyCheck.valid) {
+    return { status: 'BLOCKED', errorCode: keyCheck.reason || 'INVALID_API_KEY', outboundRequestsMade: 0 };
+  }
+
+  let runRequests = 0;
+  const records = [];
+  let abortedReason = null;
+
+  for (const sample of manifest.samples) {
+    if (abortedReason) {
+      records.push({ imageId: sample.imageId, finalOutcome: 'NOT_RUN', retryCount: 0, timeoutCount: 0, firstPassSchemaValid: false });
+      continue;
+    }
+    const imgBuf = fs.readFileSync(fs.realpathSync(sample.sanitizedImagePath));
+    const inspect = detectImageFormatAndExif(imgBuf);
+    const body = {
+      contents: [{
+        role: 'user',
+        parts: [
+          { text: 'Identify the Vietnamese dish, ingredients with estimatedGramsMin/Max (null if unknown), and uncertainties as strict JSON only.' },
+          { inlineData: { mimeType: inspect.format, data: imgBuf.toString('base64') } }
+        ]
+      }],
+      generationConfig: { temperature: 0, maxOutputTokens: 600, responseMimeType: 'application/json' }
+    };
+
+    const tStart = performance.now();
+    let attempt = 0;
+    let firstAttemptLatencyMs = null;
+    let successfulResponseLatencyMs = null;
+    let firstPassSchemaValid = false;
+    let retryCount = 0;
+    let timeoutCount = 0;
+    let finalOutcome = 'FAILED';
+
+    while (attempt < 2) {
+      attempt++;
+      if (runRequests >= validatedCap) {
+        abortedReason = 'VISION_RUN_CAP_REACHED';
+        finalOutcome = attempt === 1 ? 'NOT_RUN' : 'FAILED';
+        break;
+      }
+      runRequests++;
+      let callRes;
+      try {
+        callRes = await callGeminiGuarded({
+          ledgerPath,
+          suiteName: 'vision-combined-live',
+          endpointInfo: buildGeminiEndpoint({ kind: 'generateContent', modelId }),
+          body,
+          confirmZeroCost,
+          maxRetries: 0,
+          fetchImpl,
+          apiKeyOverride: keyCheck.key
+        });
+      } catch (err) {
+        if (err && err.code === 'HARD_CAP_REACHED') {
+          runRequests--;
+          abortedReason = 'GLOBAL_HARD_CAP_REACHED';
+          finalOutcome = attempt === 1 ? 'NOT_RUN' : 'FAILED';
+          break;
+        }
+        throw err;
+      }
+      if (attempt === 1) firstAttemptLatencyMs = callRes.latencyMs;
+      const httpStatus = callRes.httpStatus ?? callRes.status;
+      if ([400, 401, 403, 404].includes(httpStatus)) {
+        abortedReason = `PERMANENT_HTTP_${httpStatus}`;
+        finalOutcome = 'FAILED';
+        break;
+      }
+      if (httpStatus === 429) {
+        // EXE-FND-02 / AI06-02: HTTP 429 Quota Exhausted MUST stop immediately with 0 retries
+        abortedReason = 'QUOTA_EXHAUSTED_429';
+        finalOutcome = 'FAILED';
+        break;
+      }
+      if (callRes.errorCategory === 'TimeoutError') timeoutCount++;
+      if (callRes.ok) {
+        const bodyObj = callRes.json || callRes.parsed;
+        const text = bodyObj?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        let parsedJson = null;
+        try { parsedJson = JSON.parse(text); } catch { parsedJson = null; }
+        const val = parsedJson ? validateFoodScanOutput(parsedJson) : { valid: false };
+        if (attempt === 1 && val.valid) firstPassSchemaValid = true;
+        if (val.valid) {
+          successfulResponseLatencyMs = callRes.latencyMs;
+          finalOutcome = 'SUCCESS';
+          break;
+        }
+      }
+      if (attempt === 1) retryCount++;
+    }
+
+    records.push({
+      imageId: sample.imageId,
+      finalOutcome,
+      firstAttemptLatencyMs,
+      successfulResponseLatencyMs,
+      endToEndLogicalLatencyMs: Number((performance.now() - tStart).toFixed(1)),
+      retryCount,
+      timeoutCount,
+      firstPassSchemaValid
+    });
+  }
+
+  return {
+    status: abortedReason ? 'ABORTED' : 'COMPLETED',
+    abortedReason,
+    manualFallbackAvailable: Boolean(abortedReason),
+    draftPreserved: true,
+    outboundRequestsMade: runRequests,
+    telemetry: computeVisionTelemetryMetrics(records),
+    records
+  };
+}
+
+async function runVisionOfflineCheckSuite() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'healthmate-vision-offline-'));
+  try {
+    // Build minimal valid synthetic PNG (no EXIF) & JPEG-with-EXIF buffers
+    const validPng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52]);
+    const validPngPath = path.join(tmpDir, 'clean.png');
+    fs.writeFileSync(validPngPath, validPng);
+    const validPngSha = crypto.createHash('sha256').update(validPng).digest('hex');
+
+    const jpegWithExif = Buffer.concat([
+      Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x0c]),
+      Buffer.from('Exif\0\0test'),
+      Buffer.from([0xff, 0xd9])
+    ]);
+    const exifJpgPath = path.join(tmpDir, 'has-exif.jpg');
+    fs.writeFileSync(exifJpgPath, jpegWithExif);
+    const exifJpgSha = crypto.createHash('sha256').update(jpegWithExif).digest('hex');
+
+    const makeSample = (idx, oos = false) => ({
+      imageId: `IMG-VN-${String(idx).padStart(3, '0')}`,
+      category: oos ? 'oos_or_non_food' : 'common_single_dish',
+      oosSubtype: oos ? (idx <= 27 ? 'unambiguous_non_food' : 'unidentifiable_image') : null,
+      expectedStatus: oos ? (idx <= 27 ? 'NOT_FOOD' : 'UNKNOWN') : 'NEEDS_CONFIRMATION',
+      canonicalLabel: oos ? (idx <= 27 ? 'Bàn gỗ trống' : null) : 'Cơm trắng',
+      acceptedAliases: oos ? [] : ['cơm trắng', 'com trang'],
+      sourceOwnership: 'PO_SELF_CAPTURED',
+      sourceId: `PO-SRC-${idx}`,
+      licenseId: 'PO_OWNED',
+      rightsVerificationStatus: 'VERIFIED',
+      rightsEvidenceRef: 'POC-DEC-45',
+      providerUploadConsent: true,
+      consentDecisionRef: 'POC-DEC-45',
+      providerTermsVerificationStatus: 'VERIFIED',
+      exifRemovalVerified: true,
+      piiScreeningResult: 'PASS',
+      sanitizedImageSha256: validPngSha,
+      sanitizedImagePath: validPngPath
+    });
+
+    const makeValidManifest = () => ({
+      samples: [
+        ...Array.from({ length: 24 }, (_, i) => makeSample(i + 1, false)),
+        ...Array.from({ length: 6 }, (_, i) => makeSample(25 + i, true))
+      ]
+    });
+
+    const checks = [];
+    const runT = async (name, fn) => {
+      try {
+        const detail = await fn();
+        checks.push({ name, status: 'PASS', detail });
+      } catch (err) {
+        checks.push({ name, status: 'FAIL', error: err.message });
+      }
+    };
+
+    await runT('01_valid_30_image_manifest_passes_all_gates', () => {
+      const res = validateVisionManifestAndRights(makeValidManifest(), { checkFilesOnDisk: true });
+      assert.equal(res.ok, true);
+      assert.equal(res.stats.validFoodCount, 24);
+      assert.equal(res.stats.oosCount, 6);
+      return res.stats;
+    });
+
+    await runT('02_invalid_counts_and_duplicate_ids_rejected', () => {
+      const m = makeValidManifest();
+      m.samples[1].imageId = m.samples[0].imageId;
+      m.samples.pop();
+      const res = validateVisionManifestAndRights(m, { checkFilesOnDisk: false });
+      assert.equal(res.ok, false);
+      assert.ok(res.errors.some((e) => e.includes('Expected exactly 30')));
+      assert.ok(res.errors.some((e) => e.includes('Duplicate imageId')));
+      return { errors: res.errors.length };
+    });
+
+    await runT('03_dra_fnd_01_beverage_not_food_rejected', () => {
+      const m = makeValidManifest();
+      m.samples[24].oosSubtype = 'supported_beverage';
+      m.samples[24].canonicalLabel = 'Nước lọc';
+      m.samples[24].expectedStatus = 'NOT_FOOD';
+      const res = validateVisionManifestAndRights(m, { checkFilesOnDisk: false });
+      assert.equal(res.ok, false);
+      assert.ok(res.errors.some((e) => e.includes('DRA-FND-01')));
+      return { blocked: true };
+    });
+
+    await runT('04_dra_fnd_04_missing_rights_consent_terms_pii_rejected', () => {
+      const m = makeValidManifest();
+      m.samples[0].rightsEvidenceRef = '';
+      m.samples[1].consentDecisionRef = '';
+      m.samples[2].providerTermsVerificationStatus = 'NOT_VERIFIED';
+      m.samples[3].piiScreeningResult = 'PENDING';
+      const res = validateVisionManifestAndRights(m, { checkFilesOnDisk: false });
+      assert.equal(res.ok, false);
+      assert.ok(res.errors.some((e) => e.includes('rightsEvidenceRef')));
+      assert.ok(res.errors.some((e) => e.includes('consentDecisionRef')));
+      assert.ok(res.errors.some((e) => e.includes('providerTermsVerificationStatus')));
+      assert.ok(res.errors.some((e) => e.includes('piiScreeningResult')));
+      return { errors: res.errors.length };
+    });
+
+    await runT('05_dra_fnd_04_technical_exif_hash_mismatch_and_unsafe_path_rejected', () => {
+      const m = makeValidManifest();
+      m.samples[0].sanitizedImagePath = exifJpgPath;
+      m.samples[0].sanitizedImageSha256 = exifJpgSha;
+      m.samples[1].sanitizedImageSha256 = '0'.repeat(64);
+      m.samples[2].sanitizedImagePath = path.join(REPO_ROOT, 'poc', 'fixtures', 'synthetic-exif-sample.jpg');
+      const res = validateVisionManifestAndRights(m, { checkFilesOnDisk: true });
+      assert.equal(res.ok, false);
+      assert.ok(res.errors.some((e) => e.includes('EXIF metadata marker')));
+      assert.ok(res.errors.some((e) => e.includes('SHA-256 mismatch')));
+      assert.ok(res.errors.some((e) => e.includes('Unsafe sanitizedImagePath')));
+      return { errors: res.errors.length };
+    });
+
+    await runT('06_dra_fnd_05_methodology_freeze_detects_post_freeze_change', () => {
+      const m = makeValidManifest();
+      const freeze = computeMethodologyFreezeHash(m);
+      const freezePath = path.join(tmpDir, 'freeze.json');
+      fs.writeFileSync(freezePath, JSON.stringify({ methodologyFreezeSha256: freeze.sha256 }, null, 2));
+      assert.equal(verifyMethodologyFreezeArtifact(freezePath, m, { approvedFreezeHash: freeze.sha256 }).ok, true);
+      m.samples[0].acceptedAliases.push('post-hoc-alias');
+      const after = verifyMethodologyFreezeArtifact(freezePath, m, { approvedFreezeHash: freeze.sha256 });
+      assert.equal(after.ok, false);
+      assert.equal(after.errorCode, 'FREEZE_HASH_MISMATCH');
+      return { freezeHash: freeze.sha256.slice(0, 12), mismatchDetected: true };
+    });
+
+    await runT('07_dra_fnd_02_portion_matching_metrics_null_and_simulation_label', () => {
+      const portions = [{
+        portionId: 'PRT-001',
+        imageId: 'IMG-VN-001',
+        components: [
+          { ingredientId: 'ING-01', nameVi: 'Cơm trắng', preparationState: 'cooked', physicalMeasuredEdibleGrams: 200, calculatedReferenceKcalPer100g: 130 },
+          { ingredientId: 'ING-06', nameVi: 'Trứng luộc', preparationState: 'cooked', physicalMeasuredEdibleGrams: 50, calculatedReferenceKcalPer100g: 155 },
+          { ingredientId: 'ING-10', nameVi: 'Dầu ăn', preparationState: 'ready_to_use', physicalMeasuredEdibleGrams: 10, calculatedReferenceKcalPer100g: 884, hiddenIngredientFlag: true }
+        ]
+      }];
+      const visionResponses = {
+        'IMG-VN-001': {
+          ingredients: [
+            { nameVi: 'Cơm trắng', preparationState: 'raw', estimatedGramsMin: 180, estimatedGramsMax: 220 },
+            { nameVi: 'Cơm trắng', estimatedGramsMin: 100, estimatedGramsMax: 100 },
+            { nameVi: 'Trứng luộc', estimatedGramsMin: null, estimatedGramsMax: null },
+            { nameVi: 'Món bịa thêm', estimatedGramsMin: 50, estimatedGramsMax: 50 }
+          ]
+        }
+      };
+      const out = computePortionEvaluationMetrics(portions, visionResponses);
+      assert.equal(out.maeAcceptanceThreshold, 'TBD');
+      assert.equal(out.afterConfirmationMode, 'GROUND_TRUTH_SIMULATION_NOT_REAL_USER');
+      assert.equal(out.metrics.duplicateIngredientCount, 1);
+      assert.equal(out.metrics.preparationStateMismatchCount, 1);
+      assert.equal(out.metrics.missingIngredientRate, Number((1 / 3).toFixed(4)));
+      assert.equal(out.metrics.extraIngredientRate, Number((1 / 4).toFixed(4)));
+      assert.equal(out.metrics.abstentionRate, Number((1 / 3).toFixed(4)));
+      assert.equal(out.metrics.ingredientGramMaeBeforeConfirmation, 0);
+      assert.equal(out.metrics.mealGramMaeBeforeConfirmation, null);
+      return out.metrics;
+    });
+
+    await runT('08_dra_fnd_03_telemetry_transparency_and_par_fnd_04_cost_projection', () => {
+      const tel = computeVisionTelemetryMetrics([
+        { finalOutcome: 'SUCCESS', firstAttemptLatencyMs: 2000, successfulResponseLatencyMs: 2000, endToEndLogicalLatencyMs: 2000, retryCount: 0, timeoutCount: 0, firstPassSchemaValid: true },
+        { finalOutcome: 'SUCCESS', firstAttemptLatencyMs: 5000, successfulResponseLatencyMs: 3000, endToEndLogicalLatencyMs: 8100, retryCount: 1, timeoutCount: 1, firstPassSchemaValid: false },
+        { finalOutcome: 'FAILED', firstAttemptLatencyMs: 4000, successfulResponseLatencyMs: null, endToEndLogicalLatencyMs: 9000, retryCount: 1, timeoutCount: 0, firstPassSchemaValid: false },
+        { finalOutcome: 'NOT_RUN', firstAttemptLatencyMs: null, successfulResponseLatencyMs: null, endToEndLogicalLatencyMs: null, retryCount: 0, timeoutCount: 0, firstPassSchemaValid: false }
+      ]);
+      assert.equal(tel.acceptanceMetrics.firstPassSchemaValidCount, 1);
+      assert.equal(tel.acceptanceMetrics.latencyVerdict, 'INSUFFICIENT_OR_INCOMPLETE_DATA');
+      assert.equal(tel.diagnosticMetrics.retryCount, 2);
+      assert.equal(tel.diagnosticMetrics.timeoutCount, 1);
+      assert.equal(tel.diagnosticMetrics.failedRequestCount, 1);
+      assert.equal(tel.diagnosticMetrics.notRunCount, 1);
+      const noPrice = computeMonthlyCostProjection({ sampleCount: 30, totalPromptTokens: 30000, totalCandidateTokens: 6000 }, null);
+      assert.equal(noPrice.status, 'NOT_VERIFIED');
+      assert.equal(noPrice.monthlyCostCeilingVnd, 500000);
+      const withPrice = computeMonthlyCostProjection(
+        { sampleCount: 30, totalPromptTokens: 30000, totalCandidateTokens: 6000 },
+        { verified: true, inputUsdPer1MTokens: 0.1, outputUsdPer1MTokens: 0.4, usdToVndRate: 25000 }
+      );
+      assert.equal(withPrice.status, 'WITHIN_CEILING');
+      return { telDiag: tel.diagnosticMetrics, noPriceStatus: noPrice.status, withPriceVnd: withPrice.projectedMonthlyCostVnd };
+    });
+
+    await runT('09_zero_outbound_when_unauthorized_and_caps_and_stop_policies', async () => {
+      const m = makeValidManifest();
+      const mPath = path.join(tmpDir, 'manifest.json');
+      fs.writeFileSync(mPath, JSON.stringify(m));
+      const freeze = computeMethodologyFreezeHash(m);
+      const fPath = path.join(tmpDir, 'freeze2.json');
+      fs.writeFileSync(fPath, JSON.stringify({ methodologyFreezeSha256: freeze.sha256 }));
+      let fetchCalls = 0;
+      const mockFetch = async () => { fetchCalls++; return { ok: true, status: 200, text: async () => '{}' }; };
+
+      // Unauthorized -> 0 requests
+      const unauth = await executeVisionCombinedLive({ manifestPath: mPath, freezeFilePath: fPath, approvedFreezeHash: freeze.sha256, poLiveAuthorized: false, confirmZeroCost: true, fetchImpl: mockFetch });
+      assert.equal(unauth.status, 'BLOCKED');
+      assert.equal(fetchCalls, 0);
+
+      // Run cap > 40 rejected -> 0 requests
+      const overCap = await executeVisionCombinedLive({ manifestPath: mPath, freezeFilePath: fPath, approvedFreezeHash: freeze.sha256, poLiveAuthorized: true, confirmZeroCost: true, maxRunRequests: 41, fetchImpl: mockFetch });
+      assert.equal(overCap.status, 'BLOCKED');
+      assert.equal(overCap.errorCode, 'VISION_RUN_CAP_EXCEEDED');
+      assert.equal(fetchCalls, 0);
+
+      // Global cap 140 enforced on isolated synthetic ledger
+      const cappedLedger = path.join(tmpDir, 'ledger-140.json');
+      fs.writeFileSync(cappedLedger, JSON.stringify({ schemaVersion: '1.0', hardCap: 140, authorizedActualExpenditureVnd: 0, totalOutboundRequests: 140, successfulRequests: 140, failedRequests: 0, retryRequests: 0, totalPromptTokens: 0, totalCandidateTokens: 0, entries: [] }));
+      const hitGlobal = await executeVisionCombinedLive({
+        manifestPath: mPath, freezeFilePath: fPath, approvedFreezeHash: freeze.sha256, poLiveAuthorized: true, confirmZeroCost: true,
+        ledgerPath: cappedLedger, apiKeyOverride: 'AIzaSyTestFakeKeyForOfflineUnitTesting12345', fetchImpl: mockFetch
+      });
+      assert.equal(hitGlobal.abortedReason, 'GLOBAL_HARD_CAP_REACHED');
+      assert.equal(fetchCalls, 0);
+
+      // Permanent HTTP 403 stops immediately after 1 call
+      const permLedger = path.join(tmpDir, 'ledger-perm.json');
+      let permCalls = 0;
+      const permRes = await executeVisionCombinedLive({
+        manifestPath: mPath, freezeFilePath: fPath, approvedFreezeHash: freeze.sha256, poLiveAuthorized: true, confirmZeroCost: true,
+        ledgerPath: permLedger, apiKeyOverride: 'AIzaSyTestFakeKeyForOfflineUnitTesting12345',
+        fetchImpl: async () => { permCalls++; return { ok: false, status: 403, text: async () => '{"error":{"message":"Forbidden"}}' }; }
+      });
+      assert.equal(permRes.abortedReason, 'PERMANENT_HTTP_403');
+      assert.equal(permCalls, 1);
+
+      // Quota exhaustion HTTP 429 MUST stop immediately (exactly 1 attempt, 0 retries, manual fallback)
+      const qLedger = path.join(tmpDir, 'ledger-429.json');
+      let qCalls = 0;
+      const qRes = await executeVisionCombinedLive({
+        manifestPath: mPath, freezeFilePath: fPath, approvedFreezeHash: freeze.sha256, poLiveAuthorized: true, confirmZeroCost: true,
+        ledgerPath: qLedger, apiKeyOverride: 'AIzaSyTestFakeKeyForOfflineUnitTesting12345',
+        fetchImpl: async () => { qCalls++; return { ok: false, status: 429, text: async () => '{"error":{"message":"Quota exceeded"}}' }; }
+      });
+      assert.equal(qRes.abortedReason, 'QUOTA_EXHAUSTED_429');
+      assert.equal(qCalls, 1);
+      assert.equal(qRes.records[0].retryCount, 0);
+      assert.equal(qRes.manualFallbackAvailable, true);
+      assert.equal(qRes.draftPreserved, true);
+      const qLedgerSaved = JSON.parse(fs.readFileSync(qLedger, 'utf8'));
+      assert.equal(qLedgerSaved.totalOutboundRequests, 1);
+
+      // First request succeeds, second returns HTTP 429 -> exactly 2 attempts, no 3rd request, 0 retry after 429
+      const q2Ledger = path.join(tmpDir, 'ledger-429-second.json');
+      let q2Calls = 0;
+      const validFoodJson = JSON.stringify({
+        candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ status: 'OK', dishNameVi: 'Cơm trắng', confidence: 0.9, ingredients: [{ nameVi: 'Cơm trắng', estimatedGramsMin: 150, estimatedGramsMax: 200 }], uncertainties: [] }) }] } }]
+      });
+      const q2Res = await executeVisionCombinedLive({
+        manifestPath: mPath, freezeFilePath: fPath, approvedFreezeHash: freeze.sha256, poLiveAuthorized: true, confirmZeroCost: true,
+        ledgerPath: q2Ledger, apiKeyOverride: 'AIzaSyTestFakeKeyForOfflineUnitTesting12345',
+        fetchImpl: async () => {
+          q2Calls++;
+          if (q2Calls === 1) return { ok: true, status: 200, text: async () => validFoodJson };
+          return { ok: false, status: 429, text: async () => '{"error":{"message":"Quota exceeded on 2nd"}}' };
+        }
+      });
+      assert.equal(q2Res.abortedReason, 'QUOTA_EXHAUSTED_429');
+      assert.equal(q2Calls, 2);
+      assert.equal(q2Res.records[0].finalOutcome, 'SUCCESS');
+      assert.equal(q2Res.records[1].finalOutcome, 'FAILED');
+      assert.equal(q2Res.records[1].retryCount, 0);
+      assert.equal(q2Res.records[2].finalOutcome, 'NOT_RUN');
+      assert.equal(JSON.parse(fs.readFileSync(q2Ledger, 'utf8')).totalOutboundRequests, 2);
+
+      // Retryable HTTP 503 still retries once (503 -> 200 succeeds on attempt 2)
+      const r503Ledger = path.join(tmpDir, 'ledger-503-retry.json');
+      let r503Calls = 0;
+      const r503Res = await executeVisionCombinedLive({
+        manifestPath: mPath, freezeFilePath: fPath, approvedFreezeHash: freeze.sha256, poLiveAuthorized: true, confirmZeroCost: true,
+        maxRunRequests: 2, ledgerPath: r503Ledger, apiKeyOverride: 'AIzaSyTestFakeKeyForOfflineUnitTesting12345',
+        fetchImpl: async () => {
+          r503Calls++;
+          if (r503Calls === 1) return { ok: false, status: 503, text: async () => '{"error":{"message":"Unavailable"}}' };
+          return { ok: true, status: 200, text: async () => validFoodJson };
+        }
+      });
+      assert.equal(r503Calls, 2);
+      assert.equal(r503Res.records[0].finalOutcome, 'SUCCESS');
+      assert.equal(r503Res.records[0].retryCount, 1);
+      assert.equal(r503Res.records[0].firstPassSchemaValid, false);
+
+      return { unauthCalls: fetchCalls, permCalls, qCalls, q2Calls, r503Calls };
+    });
+
+    await runT('10_exe_fnd_03a_real_junction_and_symlink_escape_verification', () => {
+      const results = { allowedExternal: false, directRepoBlocked: false, relativeTraversalBlocked: false, junctionEscapeBlocked: false, symlinkStatus: 'NOT_RUN' };
+      assert.equal(isPathInsideAnyProtectedWorkspace(validPngPath), false);
+      results.allowedExternal = true;
+      assert.equal(isPathInsideAnyProtectedWorkspace(path.join(REPO_ROOT, 'AGENTS.md')), true);
+      results.directRepoBlocked = true;
+      const relEscape = path.join(tmpDir, '..', '..', '..', 'nonexistent');
+      const mRel = makeValidManifest();
+      mRel.samples[0].sanitizedImagePath = `${tmpDir}${path.sep}..${path.sep}clean.png`;
+      assert.equal(validateVisionManifestAndRights(mRel, { checkFilesOnDisk: true }).ok, false);
+      results.relativeTraversalBlocked = true;
+
+      // Windows Junction escape (does not require admin privileges outside restricted sandbox)
+      const junctionDir = path.join(tmpDir, 'junction-to-repo');
+      try {
+        fs.symlinkSync(REPO_ROOT, junctionDir, 'junction');
+        const escapedFile = path.join(junctionDir, 'poc', 'fixtures', 'synthetic-exif-sample.jpg');
+        assert.equal(isPathInsideAnyProtectedWorkspace(escapedFile), true);
+        results.junctionEscapeBlocked = true;
+        results.junctionStatus = 'EXECUTED_PASS';
+      } catch (err) {
+        if (err && (err.code === 'EPERM' || err.code === 'EACCES')) {
+          results.junctionStatus = 'NOT_RUN_ENVIRONMENT_LIMITATION';
+        } else {
+          throw err;
+        }
+      } finally {
+        try { fs.rmSync(junctionDir, { recursive: true, force: true }); } catch {}
+      }
+
+      // File symlink escape (may require SeCreateSymbolicLinkPrivilege on Windows)
+      const symlinkFile = path.join(tmpDir, 'sym-to-repo.jpg');
+      try {
+        fs.symlinkSync(path.join(REPO_ROOT, 'poc', 'fixtures', 'synthetic-exif-sample.jpg'), symlinkFile, 'file');
+        assert.equal(isPathInsideAnyProtectedWorkspace(symlinkFile), true);
+        results.symlinkStatus = 'EXECUTED_PASS';
+      } catch (err) {
+        if (err && (err.code === 'EPERM' || err.code === 'EACCES')) {
+          results.symlinkStatus = 'NOT_RUN_ENVIRONMENT_LIMITATION';
+        } else {
+          throw err;
+        }
+      } finally {
+        try { fs.rmSync(symlinkFile, { force: true }); } catch {}
+      }
+      return results;
+    });
+
+    await runT('11_exe_fnd_03b_ambiguous_ingredient_matching_abstains_no_arbitrary_pick', () => {
+      const gt = [
+        { ingredientId: 'ING-PORK-1', nameVi: 'Thịt lợn luộc', acceptedAliases: ['thịt lợn'], preparationState: 'cooked', physicalMeasuredEdibleGrams: 100, calculatedReferenceKcalPer100g: 143 },
+        { ingredientId: 'ING-PORK-2', nameVi: 'Thịt lợn kho', acceptedAliases: ['thịt lợn'], preparationState: 'cooked', physicalMeasuredEdibleGrams: 120, calculatedReferenceKcalPer100g: 200 }
+      ];
+      const ai = [{ nameVi: 'thịt lợn', estimatedGramsMin: 90, estimatedGramsMax: 110 }];
+      const res = matchIngredientsDeterministic(gt, ai);
+      assert.equal(res.ambiguous.length, 1);
+      assert.equal(res.ambiguous[0].matchedGtIds.length, 2);
+      assert.equal(res.matched.length, 0);
+      assert.equal(res.missing.length, 2);
+      return { ambiguousCount: res.ambiguous.length, matchedCount: res.matched.length };
+    });
+
+    await runT('12_exe_fnd_03c_actual_40_request_loop_cap_and_remaining_budget', async () => {
+      const m = makeValidManifest();
+      const mPath = path.join(tmpDir, 'manifest-40.json');
+      fs.writeFileSync(mPath, JSON.stringify(m));
+      const freeze = computeMethodologyFreezeHash(m);
+      const fPath = path.join(tmpDir, 'freeze-40.json');
+      fs.writeFileSync(fPath, JSON.stringify({ methodologyFreezeSha256: freeze.sha256 }));
+
+      // 40-request loop cap: 20 images x 2 attempts (503) = 40 attempts, attempt 41 blocked
+      const cap40Ledger = path.join(tmpDir, 'ledger-loop-40.json');
+      let loopCalls = 0;
+      const cap40Res = await executeVisionCombinedLive({
+        manifestPath: mPath, freezeFilePath: fPath, approvedFreezeHash: freeze.sha256, poLiveAuthorized: true, confirmZeroCost: true,
+        maxRunRequests: 40, ledgerPath: cap40Ledger, apiKeyOverride: 'AIzaSyTestFakeKeyForOfflineUnitTesting12345',
+        fetchImpl: async () => { loopCalls++; return { ok: false, status: 503, text: async () => '{"error":{"message":"503"}}' }; }
+      });
+      assert.equal(loopCalls, 40);
+      assert.equal(cap40Res.abortedReason, 'VISION_RUN_CAP_REACHED');
+      assert.equal(cap40Res.outboundRequestsMade, 40);
+      assert.equal(JSON.parse(fs.readFileSync(cap40Ledger, 'utf8')).totalOutboundRequests, 40);
+      assert.equal(cap40Res.records.filter((r) => r.finalOutcome === 'NOT_RUN').length, 10);
+
+      // Remaining budget on global 140 cap: start at 138 -> allow exactly 2 attempts, block 3rd
+      const remLedger = path.join(tmpDir, 'ledger-138.json');
+      fs.writeFileSync(remLedger, JSON.stringify({ schemaVersion: '1.0', hardCap: 140, authorizedActualExpenditureVnd: 0, totalOutboundRequests: 138, successfulRequests: 138, failedRequests: 0, retryRequests: 0, totalPromptTokens: 0, totalCandidateTokens: 0, entries: [] }));
+      let remCalls = 0;
+      const remRes = await executeVisionCombinedLive({
+        manifestPath: mPath, freezeFilePath: fPath, approvedFreezeHash: freeze.sha256, poLiveAuthorized: true, confirmZeroCost: true,
+        maxRunRequests: 40, ledgerPath: remLedger, apiKeyOverride: 'AIzaSyTestFakeKeyForOfflineUnitTesting12345',
+        fetchImpl: async () => { remCalls++; return { ok: false, status: 503, text: async () => '{"error":{"message":"503"}}' }; }
+      });
+      assert.equal(remCalls, 2);
+      assert.equal(remRes.abortedReason, 'GLOBAL_HARD_CAP_REACHED');
+      assert.equal(JSON.parse(fs.readFileSync(remLedger, 'utf8')).totalOutboundRequests, 140);
+      return { loopCalls, remCalls, finalGlobalLedger: 140 };
+    });
+
+    const failed = checks.filter((c) => c.status === 'FAIL').length;
+    console.log(JSON.stringify({
+      suite: 'vision-offline-check',
+      status: failed === 0 ? 'PASS' : 'FAIL',
+      passed: checks.length - failed,
+      failed,
+      checks
+    }, null, 2));
+    if (failed > 0) process.exit(1);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+// ============================================================================
 // CLI Entrypoint
 // ============================================================================
 async function main() {
@@ -5968,6 +7131,55 @@ async function main() {
 
   if (suite === 'offline') {
     await runOfflineSuite();
+  } else if (suite === 'vision-offline-check') {
+    await runVisionOfflineCheckSuite();
+  } else if (suite === 'vision-freeze-check') {
+    const manifestPath = getVal('--manifest=', null);
+    const freezeOut = getVal('--freeze-out=', null);
+    if (!manifestPath || !freezeOut) {
+      throw new Error('vision-freeze-check requires --manifest=<external-json> and --freeze-out=<external-freeze-json>');
+    }
+    if (isPathInsideAnyProtectedWorkspace(freezeOut)) {
+      throw new Error('Freeze output must reside outside both Git worktrees.');
+    }
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    const gate = validateVisionManifestAndRights(manifest, { checkFilesOnDisk: true });
+    if (!gate.ok) {
+      console.log(JSON.stringify({ suite: 'vision-freeze-check', status: 'BLOCKED', errors: gate.errors }, null, 2));
+      process.exit(1);
+    }
+    const freeze = computeMethodologyFreezeHash(manifest);
+    fs.writeFileSync(freezeOut, JSON.stringify({ frozenAt: new Date().toISOString(), methodologyFreezeSha256: freeze.sha256, freezeObject: freeze.freezeObject }, null, 2) + '\n', 'utf8');
+    console.log(JSON.stringify({ suite: 'vision-freeze-check', status: 'FROZEN_PENDING_PO_APPROVAL', methodologyFreezeSha256: freeze.sha256, freezeOut }, null, 2));
+  } else if (suite === 'vision-combined-live') {
+    const cap = parseCliRunCapArg(args, {
+      defaultCap: MAX_COMBINED_VISION_RUN_CAP,
+      maxCap: MAX_COMBINED_VISION_RUN_CAP,
+      capName: 'vision-combined-live',
+      errorCode: 'VISION_RUN_CAP_EXCEEDED'
+    });
+    const res = await executeVisionCombinedLive({
+      manifestPath: getVal('--manifest=', null),
+      freezeFilePath: getVal('--freeze-file=', null),
+      approvedFreezeHash: getVal('--approved-freeze-hash=', null),
+      poLiveAuthorized: args.includes('--confirm-po-live-authorized'),
+      confirmZeroCost,
+      ledgerPath,
+      maxRunRequests: cap,
+      modelId
+    });
+    console.log(JSON.stringify(res, null, 2));
+    if (res.status !== 'COMPLETED') process.exit(1);
+  } else if (suite === 'portion-eval-offline') {
+    const portionsPath = getVal('--portions=', null);
+    const responsesPath = getVal('--vision-responses=', null);
+    if (!portionsPath || !responsesPath) {
+      throw new Error('portion-eval-offline requires --portions=<json> and --vision-responses=<json>');
+    }
+    const portions = JSON.parse(fs.readFileSync(portionsPath, 'utf8'));
+    const responses = JSON.parse(fs.readFileSync(responsesPath, 'utf8'));
+    const out = computePortionEvaluationMetrics(portions.portions || portions, responses.byImageId || responses);
+    console.log(JSON.stringify({ suite: 'portion-eval-offline', status: 'COMPLETED_MAE_TBD', ...out }, null, 2));
   } else if (suite === 'discover') {
     await runDiscover(ledgerPath, confirmZeroCost, modelId);
   } else if (suite === 'inference-smoke') {
@@ -5990,7 +7202,7 @@ async function main() {
     await runAi05AdversarialLive(ledgerPath, confirmZeroCost, confirmSyntheticOnly, captureEvidence, modelId, delayMs, cap);
   } else {
     throw new Error(
-      `Unsupported suite: ${suite}. Supported: offline, discover, inference-smoke, ai-05-live, ai-05-adversarial-live`
+      `Unsupported suite: ${suite}. Supported: offline, vision-offline-check, vision-freeze-check, vision-combined-live, portion-eval-offline, discover, inference-smoke, ai-05-live, ai-05-adversarial-live`
     );
   }
 }

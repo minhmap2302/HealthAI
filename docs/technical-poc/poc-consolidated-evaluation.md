@@ -101,3 +101,16 @@ Toàn bộ tiêu chí nghiệm thu gốc của từng POC được bảo toàn n
   5. Mức độ tương thích điều khoản xử lý dữ liệu của nhà cung cấp AI (`provider data-processing compatibility`).
   6. Đối chiếu ngân sách **`78` requests** còn lại và tính khả thi đáp ứng trọn vẹn tiêu chí gốc của `POC-DATA-02` & `POC-AI-01..04`.
 - *(Không tự động thực thi tác vụ này, không tải dataset và không phát sinh API request mới khi chưa có phê duyệt riêng từ `POC-DEC-44` trở đi.)*
+
+---
+
+## 8. Synchronized Decision Register (`POC-DEC-44`..`POC-DEC-73` — `REV-05` & `HM-FT-PAR-005`)
+
+> **Bảo toàn lịch sử (`POC-DEC-01..43`):** Không sửa đổi hoặc đánh số lại bất kỳ quyết định lịch sử nào (bao gồm ghi nhận tách biệt `Series A: Hotfix 07 & Run C` và `Series B: Run D & Consolidated Evaluation` tại `poc-ai-vision-safety-report.md` Mục 7.13). Trạng thái Batch 02 giữ nguyên **`IN_PROGRESS — 5/10 POC ACCEPTED`** (`5` POC còn lại vẫn `BLOCKED`), symlink/junction giữ **`NOT_RUN_ENVIRONMENT_LIMITATION`** (không tuyên bố `PASS`), Dataset A `0` bản ghi / Dataset B `10` bản ghi / Dataset C `BLOCKED`, ledger giữ nguyên **`62/140`** (`78` còn lại), chi tiêu phê duyệt **`0 VNĐ`**, actual billing **`NOT_INDEPENDENTLY_VERIFIED`**, **`F09 = LOCKED`**, **`V1 = 18+`**, `SEC01–SEC11`, `G0–G3`, `AGE-G01..06`.
+
+| Dải mã quyết định | Ngày PO duyệt | Phạm vi & Nội dung tóm tắt đã PO phê duyệt | Trạng thái đồng bộ |
+|---|---|---|---|
+| **`POC-DEC-44..52`** | `16/12/2026` | Dataset Readiness & Option D Parallel Fast-Track Planning (`HM-FT-PAR-001`) | `PO Approved — Synchronized` |
+| **`POC-DEC-53..57`** | `16/12/2026` | Controlled Parallel Execution (`HM-FT-PAR-002`: Checkpoint `31c83ed...` + Worktree `Health-track-b`, Track A1/A2, Track B 6 drafts) | `PO Approved — Synchronized` |
+| **`POC-DEC-58..67`** | `16/12/2026` | Hybrid Dataset (`58–62`), Dual-Mode (`63`), Technical Remediation (`64`), Design Integration & `ADJ-01..06` (`65`), VN Nutrition DB (`66`), Parallel Fast-Track (`67`) | `PO Approved — Synchronized` |
+| **`POC-DEC-68..73`** | `16/12/2026` | **`68`** Nghiệm thu có điều kiện `HM-FT-PAR-004`/`004R`; **`69`** Chấp nhận giới hạn môi trường symlink/junction (`NOT_RUN`, không `PASS`); **`70`** Nghiệm thu có điều kiện Track B design baseline (giữ mục phụ thuộc POC là `PROVISIONAL/TBD`); **`71`** Ủy quyền Git Integration 2 nhánh độc lập; **`72`** Ủy quyền G0 Bootstrap cho phần độc lập POC sau tích hợp & kiểm cổng; **`73`** Tiếp tục Dataset & POC song song với Development. **Kiểm thử triển khai bắt buộc ở Phase 5:** atomic refresh-token rotation, concurrency handling và committed family revocation on reuse | `PO Approved — Synchronized` |

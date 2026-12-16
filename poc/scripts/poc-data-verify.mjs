@@ -850,11 +850,12 @@ async function verifyOffline() {
     },
     pocData02: {
       overallStatus: 'BLOCKED',
+      classification: 'SYNTHETIC_MECHANICS_ONLY',
       reason: '0/5 physically weighed Vietnamese recipes with traceable cookedYieldGrams available within timebox; weights not fabricated.',
       physicallyWeighedVietnameseRecipes: 0,
       targetRecipes: 5,
       syntheticMechanicsSubtest: {
-        status: mechanicsPassed === 5 ? 'PASS (MECHANICS ONLY — DOES NOT SATISFY WEIGHED RECIPE REQUIREMENT)' : 'FAIL',
+        status: mechanicsPassed === 5 ? 'PASS (SYNTHETIC_MECHANICS_ONLY — DOES NOT SATISFY WEIGHED RECIPE REQUIREMENT)' : 'FAIL',
         matchedOracleCount: mechanicsPassed,
         totalSyntheticRecipes: data02MechanicsResults.length,
         results: data02MechanicsResults
@@ -875,10 +876,271 @@ async function verifyOffline() {
   }
 }
 
+// ============================================================================
+// Track A2 (HM-FT-PAR-002): Actual External Vietnamese Recipe Verification
+// ============================================================================
+const VALID_PREP_STATES = new Set(['raw', 'cooked', 'dry', 'ready_to_use', 'raw_ready_to_cook']);
+
+function validateAndEvaluateActualRecipes(recipeDataset, ingredientMap, options = {}) {
+  const { allowSyntheticSelftest = false } = options;
+  const errors = [];
+  const missingNutritionSourceDeps = new Set();
+  const evaluatedRecipes = [];
+
+  if (!recipeDataset || !Array.isArray(recipeDataset.recipes)) {
+    return {
+      status: 'BLOCKED',
+      classification: 'INVALID_RECIPE_DATASET',
+      errors: ['Recipe dataset must contain a recipes array.'],
+      missingNutritionSourceDependencies: [],
+      evaluatedRecipes: []
+    };
+  }
+
+  const recipes = recipeDataset.recipes;
+  if (recipes.length !== 5) {
+    errors.push(`Expected exactly 5 actual Vietnamese recipes for POC-DATA-02, got ${recipes.length}.`);
+  }
+
+  const seenIds = new Set();
+  for (const rec of recipes) {
+    const recErrors = [];
+    if (!rec || typeof rec.recipeId !== 'string' || !rec.recipeId.trim()) {
+      recErrors.push('Missing recipeId.');
+    } else if (seenIds.has(rec.recipeId)) {
+      recErrors.push(`Duplicate recipeId: ${rec.recipeId}`);
+    } else {
+      seenIds.add(rec.recipeId);
+    }
+
+    const isActual = rec?.measurementMode === 'ACTUAL_PHYSICAL_MEASUREMENT';
+    if (!isActual && !allowSyntheticSelftest) {
+      recErrors.push('measurementMode must be ACTUAL_PHYSICAL_MEASUREMENT (synthetic fixtures cannot count as actual physical ground truth).');
+    }
+    if (!rec?.measurementDate || typeof rec.measurementDate !== 'string') {
+      recErrors.push('Missing measurementDate provenance.');
+    }
+    if (!(typeof rec?.scaleResolutionGrams === 'number' && Number.isFinite(rec.scaleResolutionGrams) && rec.scaleResolutionGrams > 0)) {
+      recErrors.push('scaleResolutionGrams must be a positive finite number.');
+    }
+    if (rec?.tareConfirmed !== true) {
+      recErrors.push('tareConfirmed must be explicitly true.');
+    }
+    if (!(typeof rec?.actualCookedYieldGrams === 'number' && Number.isFinite(rec.actualCookedYieldGrams) && rec.actualCookedYieldGrams > 0)) {
+      recErrors.push('actualCookedYieldGrams must be a positive finite number.');
+    }
+    if (!(typeof rec?.servingsCount === 'number' && Number.isFinite(rec.servingsCount) && rec.servingsCount > 0)) {
+      recErrors.push('servingsCount must be a positive finite number.');
+    }
+    if (!Array.isArray(rec?.ingredients) || rec.ingredients.length === 0) {
+      recErrors.push('Recipe must include at least one weighed ingredient.');
+    }
+
+    const normalizedItems = [];
+    if (Array.isArray(rec?.ingredients)) {
+      for (const ing of rec.ingredients) {
+        const srcId = ing?.nutritionSourceId || ing?.localId;
+        if (!srcId || !ingredientMap.has(srcId)) {
+          missingNutritionSourceDeps.add(String(srcId || 'UNKNOWN'));
+          recErrors.push(`Missing traceable nutritionSourceId in nutrition-sample.json: ${srcId || 'MISSING'} (PAR-FND-03: report dependency, do not auto-fetch).`);
+          continue;
+        }
+        const catalogRec = ingredientMap.get(srcId);
+        if (!(typeof ing.physicalMeasuredEdibleGrams === 'number' && Number.isFinite(ing.physicalMeasuredEdibleGrams) && ing.physicalMeasuredEdibleGrams > 0)) {
+          recErrors.push(`Ingredient ${srcId}: physicalMeasuredEdibleGrams must be > 0.`);
+          continue;
+        }
+        const prepState = String(ing.rawOrCookedState || '').trim().toLowerCase();
+        if (!VALID_PREP_STATES.has(prepState)) {
+          recErrors.push(`Ingredient ${srcId}: invalid rawOrCookedState (${ing.rawOrCookedState}).`);
+          continue;
+        }
+        if (catalogRec.rawOrCookedState && prepState !== String(catalogRec.rawOrCookedState).toLowerCase()) {
+          recErrors.push(`Ingredient ${srcId}: preparation-state mismatch (recipe=${prepState}, source=${catalogRec.rawOrCookedState}).`);
+          continue;
+        }
+        normalizedItems.push({ localId: srcId, edibleGrams: ing.physicalMeasuredEdibleGrams });
+      }
+    }
+
+    if (recErrors.length > 0) {
+      errors.push(...recErrors.map((e) => `[${rec?.recipeId || 'UNKNOWN'}] ${e}`));
+      evaluatedRecipes.push({ recipeId: rec?.recipeId || 'UNKNOWN', status: 'FAIL', errors: recErrors });
+      continue;
+    }
+
+    const engineInput = {
+      recipeId: rec.recipeId,
+      servings: rec.servingsCount,
+      cookedYieldGrams: rec.actualCookedYieldGrams,
+      items: normalizedItems
+    };
+    const engineOut = calculateRecipeEngine(engineInput, ingredientMap);
+    const oracleOut = independentBigIntOracle(engineInput, ingredientMap);
+    const exactMatch =
+      JSON.stringify(engineOut.total) === JSON.stringify(oracleOut.total) &&
+      JSON.stringify(engineOut.perServing) === JSON.stringify(oracleOut.perServing) &&
+      JSON.stringify(engineOut.per100gCooked) === JSON.stringify(oracleOut.per100gCooked);
+
+    if (!exactMatch) {
+      errors.push(`[${rec.recipeId}] Independent BigInt oracle mismatch.`);
+    }
+
+    evaluatedRecipes.push({
+      recipeId: rec.recipeId,
+      recipeNameVi: rec.recipeNameVi || null,
+      status: exactMatch ? 'PASS' : 'FAIL',
+      measurementMode: rec.measurementMode,
+      physicalMeasuredInputEdibleGrams: normalizedItems.reduce((s, i) => s + i.edibleGrams, 0),
+      actualCookedYieldGrams: rec.actualCookedYieldGrams,
+      calculatedReferenceNutrition_USDA: {
+        note: 'Calculated reference estimate from USDA CC0 1.0 records, not laboratory-measured ground truth.',
+        total: engineOut.total,
+        perServing: engineOut.perServing,
+        per100gCooked: engineOut.per100gCooked
+      },
+      nullPreservedFields: Object.entries(engineOut.total)
+        .filter(([, v]) => v === null)
+        .map(([k]) => k),
+      oracleMatch: exactMatch
+    });
+  }
+
+  const allPassed = errors.length === 0 && evaluatedRecipes.length === 5 && evaluatedRecipes.every((r) => r.status === 'PASS');
+  const isActualDataset = recipes.every((r) => r?.measurementMode === 'ACTUAL_PHYSICAL_MEASUREMENT');
+
+  return {
+    status: allPassed ? (isActualDataset ? 'PASS' : 'SYNTHETIC_SELFTEST_PASS_NOT_POC_DATA_02_PASS') : 'FAIL',
+    classification: allPassed && isActualDataset ? 'ACTUAL_PHYSICAL_RECIPES_VERIFIED' : 'SYNTHETIC_MECHANICS_ONLY',
+    pocData02OfficialStatus: allPassed && isActualDataset ? 'READY_FOR_PO_ACCEPTANCE' : 'BLOCKED',
+    geminiRequestsUsed: 0,
+    recipeCount: recipes.length,
+    passedCount: evaluatedRecipes.filter((r) => r.status === 'PASS').length,
+    errors,
+    missingNutritionSourceDependencies: [...missingNutritionSourceDeps],
+    evaluatedRecipes
+  };
+}
+
+async function runActualRecipeOfflineSelfTests() {
+  const fixture = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
+  const ingredientMap = new Map(fixture.ingredients.map((i) => [i.localId, i]));
+
+  // Clone ING-09 with explicit null fat_g to verify null preservation
+  const ingNullTest = structuredClone(ingredientMap.get('ING-09'));
+  ingNullTest.localId = 'SYN-NULL-ING';
+  ingNullTest.nutrientsPer100g.fat_g = { value: null, unit: null };
+  const mapWithNull = new Map(ingredientMap);
+  mapWithNull.set('SYN-NULL-ING', ingNullTest);
+
+  const makeSyntheticRecipe = (idx, overrides = {}) => ({
+    recipeId: `SYN-RCP-0${idx}`,
+    recipeNameVi: `Synthetic Test Recipe ${idx}`,
+    measurementMode: 'SYNTHETIC_OFFLINE_SELFTEST',
+    measurementDate: '2026-12-16',
+    scaleResolutionGrams: 1,
+    tareConfirmed: true,
+    actualCookedYieldGrams: 350,
+    servingsCount: 1,
+    ingredients: [
+      { nutritionSourceId: 'ING-01', rawOrCookedState: 'cooked', physicalMeasuredEdibleGrams: 150 },
+      { nutritionSourceId: 'ING-06', rawOrCookedState: 'cooked', physicalMeasuredEdibleGrams: 100 },
+      { nutritionSourceId: idx === 5 ? 'SYN-NULL-ING' : 'ING-09', rawOrCookedState: 'cooked', physicalMeasuredEdibleGrams: 100 }
+    ],
+    ...overrides
+  });
+
+  const checks = [];
+  const runCheck = (name, fn) => {
+    try {
+      const detail = fn();
+      checks.push({ name, status: 'PASS', detail });
+    } catch (err) {
+      checks.push({ name, status: 'FAIL', error: err.message });
+    }
+  };
+
+  runCheck('synthetic_records_rejected_when_actual_required', () => {
+    const res = validateAndEvaluateActualRecipes({ recipes: [1, 2, 3, 4, 5].map((i) => makeSyntheticRecipe(i)) }, mapWithNull, { allowSyntheticSelftest: false });
+    assert.equal(res.status, 'FAIL');
+    assert.equal(res.classification, 'SYNTHETIC_MECHANICS_ONLY');
+    assert.equal(res.pocData02OfficialStatus, 'BLOCKED');
+    return { status: res.status, classification: res.classification };
+  });
+
+  runCheck('five_synthetic_recipes_verify_oracle_and_null_preservation', () => {
+    const res = validateAndEvaluateActualRecipes({ recipes: [1, 2, 3, 4, 5].map((i) => makeSyntheticRecipe(i)) }, mapWithNull, { allowSyntheticSelftest: true });
+    assert.equal(res.status, 'SYNTHETIC_SELFTEST_PASS_NOT_POC_DATA_02_PASS');
+    assert.equal(res.classification, 'SYNTHETIC_MECHANICS_ONLY');
+    assert.equal(res.pocData02OfficialStatus, 'BLOCKED');
+    assert.equal(res.geminiRequestsUsed, 0);
+    assert.equal(res.passedCount, 5);
+    assert.equal(res.evaluatedRecipes[4].calculatedReferenceNutrition_USDA.total.fat_g, null);
+    assert.ok(res.evaluatedRecipes[4].nullPreservedFields.includes('fat_g'));
+    return { passedCount: res.passedCount, nullPreserved: res.evaluatedRecipes[4].nullPreservedFields };
+  });
+
+  runCheck('rejects_missing_cooked_yield_and_prep_state_mismatch_and_missing_usda_dep_and_invalid_qty', () => {
+    const bad = [
+      makeSyntheticRecipe(1, { actualCookedYieldGrams: 0 }),
+      makeSyntheticRecipe(2, { tareConfirmed: false }),
+      makeSyntheticRecipe(3, { ingredients: [{ nutritionSourceId: 'ING-01', rawOrCookedState: 'raw', physicalMeasuredEdibleGrams: 100 }] }),
+      makeSyntheticRecipe(4, { ingredients: [{ nutritionSourceId: 'ING-99-MISSING', rawOrCookedState: 'cooked', physicalMeasuredEdibleGrams: 100 }] }),
+      makeSyntheticRecipe(5, { ingredients: [{ nutritionSourceId: 'ING-01', rawOrCookedState: 'cooked', physicalMeasuredEdibleGrams: -10 }] })
+    ];
+    const res = validateAndEvaluateActualRecipes({ recipes: bad }, ingredientMap, { allowSyntheticSelftest: true });
+    assert.equal(res.status, 'FAIL');
+    assert.ok(res.missingNutritionSourceDependencies.includes('ING-99-MISSING'));
+    assert.ok(res.errors.some((e) => e.includes('actualCookedYieldGrams')));
+    assert.ok(res.errors.some((e) => e.includes('tareConfirmed')));
+    assert.ok(res.errors.some((e) => e.includes('preparation-state mismatch')));
+    assert.ok(res.errors.some((e) => e.includes('physicalMeasuredEdibleGrams')));
+    return { errorCount: res.errors.length, missingDeps: res.missingNutritionSourceDependencies };
+  });
+
+  const failed = checks.filter((c) => c.status === 'FAIL').length;
+  console.log(JSON.stringify({
+    suite: 'verify-actual-recipes-selftest',
+    classification: 'SYNTHETIC_MECHANICS_ONLY',
+    pocData02OfficialStatus: 'BLOCKED',
+    status: failed === 0 ? 'PASS' : 'FAIL',
+    passed: checks.length - failed,
+    failed,
+    checks
+  }, null, 2));
+  if (failed > 0) process.exit(1);
+}
+
+async function verifyActualRecipesFromFile(recipesPath) {
+  if (!recipesPath) {
+    throw new Error('Missing --recipes-path=<path-to-external-recipes-json>');
+  }
+  const resolved = path.resolve(recipesPath);
+  const rel = path.relative(REPO_ROOT, resolved);
+  if (!rel.startsWith('..') && !path.isAbsolute(rel)) {
+    throw new Error('Actual recipe measurement files must reside outside the Git repository.');
+  }
+  const fixture = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
+  const ingredientMap = new Map(fixture.ingredients.map((i) => [i.localId, i]));
+  const dataset = JSON.parse(fs.readFileSync(resolved, 'utf8'));
+  const res = validateAndEvaluateActualRecipes(dataset, ingredientMap, { allowSyntheticSelftest: false });
+  console.log(JSON.stringify(res, null, 2));
+  if (res.status !== 'PASS') process.exit(1);
+}
+
 const modeArg = process.argv.find((a) => a.startsWith('--mode='));
 const mode = modeArg ? modeArg.split('=')[1] : 'verify';
+const recipesPathArg = process.argv.find((a) => a.startsWith('--recipes-path='));
+const recipesPathVal = recipesPathArg ? recipesPathArg.slice('--recipes-path='.length) : null;
 
-(mode === 'fetch-usda' ? fetchUsdaFixture() : verifyOffline()).catch((err) => {
+(mode === 'fetch-usda'
+  ? fetchUsdaFixture()
+  : mode === 'verify-actual-recipes-selftest'
+    ? runActualRecipeOfflineSelfTests()
+    : mode === 'verify-actual-recipes'
+      ? verifyActualRecipesFromFile(recipesPathVal)
+      : verifyOffline()
+).catch((err) => {
   console.error('POC-DATA fatal error:', err.message);
   process.exit(1);
 });
