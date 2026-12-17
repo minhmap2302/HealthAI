@@ -13,6 +13,7 @@ dist/
 target/
 build/
 .gradle/
+/backend/bin/
 
 # IDE
 .idea/

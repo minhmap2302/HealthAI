@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme {
+  --color-hm-primary: #15803D;
+  --color-hm-surface: #FFFFFF;
+  --color-hm-bg: #F8FAFC;
+  --color-hm-text: #0F172A;
+  --color-hm-warning: #B45309;
+  --color-hm-error: #B91C1C;
+}
+
+body {
+  font-size: 16px;
+  background-color: var(--color-hm-bg);
+  color: var(--color-hm-text);
+}
