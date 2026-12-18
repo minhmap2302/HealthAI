@@ -9,3 +9,10 @@ spring:
 logging:
   level:
     vn.healthmate.api: INFO
+
+healthmate:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:local-g0-dev-only-jwt-secret-not-for-production-use-64bytes-min!}
+    cookie:
+      secure: ${AUTH_COOKIE_SECURE:false}

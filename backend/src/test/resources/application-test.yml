@@ -9,9 +9,14 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
-    locations: classpath:db/bootstrap-test-migration
+    locations: classpath:db/migration,classpath:db/bootstrap-test-migration
 
 healthmate:
   features:
     f09-enabled: false
     ai-mode: MOCK_ONLY
+  security:
+    jwt:
+      secret: test-only-jwt-signing-secret-for-automated-tests-min-32-bytes-ok
+    cookie:
+      secure: false
