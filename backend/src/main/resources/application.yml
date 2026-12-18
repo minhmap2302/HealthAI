@@ -33,3 +33,18 @@ healthmate:
   features:
     f09-enabled: false
     ai-mode: MOCK_ONLY
+  security:
+    jwt:
+      secret: ${JWT_SECRET:}
+      issuer: healthmate-api
+      audience: healthmate-web
+      access-ttl-seconds: 900
+      refresh-ttl-days: 14
+    cookie:
+      name: hm_refresh_token
+      secure: ${AUTH_COOKIE_SECURE:true}
+      same-site: Lax
+      path: /api/v1/auth
+    rate-limit:
+      max-failed-attempts: 5
+      window-seconds: 900

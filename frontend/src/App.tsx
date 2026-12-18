@@ -1,5 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './auth/AuthContext';
 import { LayoutShell } from './components/LayoutShell';
+import { AuthPage } from './pages/AuthPage';
 import { DashboardPlaceholder, ModulePlaceholder } from './pages/BootstrapPages';
 
 export function AppRoutes() {
@@ -8,10 +10,8 @@ export function AppRoutes() {
       <Route element={<LayoutShell />}>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardPlaceholder />} />
-        <Route
-          path="/login"
-          element={<ModulePlaceholder code="F01" title="Đăng nhập & Xác nhận 18+" description="Xác thực tài khoản và đồng ý phân tách theo mục đích cho người trưởng thành từ 18 tuổi trở lên." />}
-        />
+        <Route path="/login" element={<AuthPage initialMode="login" />} />
+        <Route path="/register" element={<AuthPage initialMode="register" />} />
         <Route
           path="/profile"
           element={<ModulePlaceholder code="F02 / F03" title="Hồ sơ sức khỏe & Chỉ số BMI/BMR/TDEE" description="Thu thập chỉ số cơ bản tối thiểu và ước tính BMI/BMR/TDEE kèm miễn trừ y tế phi lâm sàng." />}
@@ -37,7 +37,9 @@ export function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AppRoutes />
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
     </BrowserRouter>
   );
 }
