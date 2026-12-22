@@ -4,6 +4,8 @@ import {
   logoutUser,
   refreshSession,
   registerUser,
+  resolveFailClosedEligibility,
+  type AgeEligibilitySummary,
   type LoginPayload,
   type RegisterPayload,
   type UserSummary
@@ -11,6 +13,7 @@ import {
 
 interface AuthContextValue {
   user: UserSummary | null;
+  eligibility: AgeEligibilitySummary;
   accessToken: string | null;
   isRestoring: boolean;
   login: (payload: LoginPayload) => Promise<void>;
@@ -70,8 +73,10 @@ export function AuthProvider({ children, skipInitialRestore = false }: { childre
     }
   }, []);
 
+  const eligibility = resolveFailClosedEligibility(user?.eligibility);
+
   return (
-    <AuthContext.Provider value={{ user, accessToken, isRestoring, login, register, logout }}>
+    <AuthContext.Provider value={{ user, eligibility, accessToken, isRestoring, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

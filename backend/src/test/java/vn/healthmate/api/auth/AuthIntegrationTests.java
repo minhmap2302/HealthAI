@@ -391,6 +391,41 @@ class AuthIntegrationTests {
             .andExpect(status().isNoContent());
     }
 
+    @Test
+    void cr2Ac06And07And08AuthMeReturnsAdditiveEligibilityIgnoresClientClaimsAndKeepsF09Locked() throws Exception {
+        MvcResult reg = registerRaw("cr2adult@example.vn", "StrongPass123!", "1996-04-12", true, true, true);
+        assertThat(reg.getResponse().getStatus()).isEqualTo(201);
+        JsonNode regBody = objectMapper.readTree(reg.getResponse().getContentAsString());
+        String jwt = regBody.path("accessToken").asString();
+
+        // Additive eligibility contract on /api/v1/auth/me preserves existing fields & ignores tampered client headers/params
+        mockMvc.perform(get("/api/v1/auth/me")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt)
+                .header("X-Age-Band", "UNDER_18_SYNTHETIC_DEMO")
+                .param("ageBand", "UNKNOWN_RESTRICTED"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value("cr2adult@example.vn"))
+            .andExpect(jsonPath("$.accountStatus").value("ACTIVE"))
+            .andExpect(jsonPath("$.ageConfirmed18Plus").value(true))
+            .andExpect(jsonPath("$.consents").isArray())
+            .andExpect(jsonPath("$.eligibility.ageBand").value("ADULT_18_PLUS"))
+            .andExpect(jsonPath("$.eligibility.isSyntheticDemo").value(false))
+            .andExpect(jsonPath("$.eligibility.policyVersion").value("cr2-v1"))
+            .andExpect(jsonPath("$.eligibility.capabilities.adultHealthCalculator").value(true))
+            .andExpect(jsonPath("$.eligibility.capabilities.weightLossGoal").value(true))
+            .andExpect(jsonPath("$.eligibility.capabilities.neutralNutritionLog").value(true))
+            .andExpect(jsonPath("$.eligibility.capabilities.aiVisionScan").value(false))
+            .andExpect(jsonPath("$.eligibility.capabilities.aiCompanion").value(false))
+            .andExpect(jsonPath("$.eligibility.capabilities.guardianWorkflow").value(false));
+
+        // Even with aiVisionConsentGranted=true, F09 remains 403 LOCKED
+        mockMvc.perform(get("/api/v1/ai/assistant/messages")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt))
+            .andExpect(status().isForbidden())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.errorCode").value("FORBIDDEN"));
+    }
+
     private MvcResult registerRaw(
         String email,
         String password,

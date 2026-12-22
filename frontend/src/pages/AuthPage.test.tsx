@@ -1,7 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { refreshSession } from '../api/authClient';
+import {
+  FAIL_CLOSED_ELIGIBILITY,
+  refreshSession,
+  resolveFailClosedEligibility,
+  type AgeEligibilitySummary
+} from '../api/authClient';
 import { AuthProvider } from '../auth/AuthContext';
 import { AuthPage } from './AuthPage';
 
@@ -90,5 +95,52 @@ describe('AUTH-18 CaloViet Authentication & Consent UI', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(a.accessToken).toBe('jwt-single-flight');
     expect(b.accessToken).toBe('jwt-single-flight');
+  });
+
+  it('CR2-AC-10 fails closed when eligibility is missing, malformed, or unknown', () => {
+    expect(resolveFailClosedEligibility(undefined)).toEqual(FAIL_CLOSED_ELIGIBILITY);
+    expect(resolveFailClosedEligibility(null)).toEqual(FAIL_CLOSED_ELIGIBILITY);
+    expect(
+      resolveFailClosedEligibility({ ageBand: 'UNEXPECTED_BAND' as AgeEligibilitySummary['ageBand'] })
+    ).toEqual(FAIL_CLOSED_ELIGIBILITY);
+    expect(resolveFailClosedEligibility({ ageBand: 'ADULT_18_PLUS' })).toEqual(FAIL_CLOSED_ELIGIBILITY);
+  });
+
+  it('CR2-AC-06 preserves server-derived adult and synthetic under-18 capability contracts', () => {
+    const adult = resolveFailClosedEligibility({
+      ageBand: 'ADULT_18_PLUS',
+      isSyntheticDemo: false,
+      policyVersion: 'cr2-v1',
+      capabilities: {
+        adultHealthCalculator: true,
+        weightLossGoal: true,
+        neutralNutritionLog: true,
+        aiVisionScan: false,
+        aiCompanion: false,
+        guardianWorkflow: false
+      }
+    });
+    expect(adult.ageBand).toBe('ADULT_18_PLUS');
+    expect(adult.capabilities.adultHealthCalculator).toBe(true);
+    expect(adult.capabilities.aiCompanion).toBe(false);
+
+    const syntheticMinor = resolveFailClosedEligibility({
+      ageBand: 'UNDER_18_SYNTHETIC_DEMO',
+      isSyntheticDemo: true,
+      policyVersion: 'cr2-v1',
+      capabilities: {
+        adultHealthCalculator: false,
+        weightLossGoal: false,
+        neutralNutritionLog: true,
+        aiVisionScan: false,
+        aiCompanion: false,
+        guardianWorkflow: false
+      }
+    });
+    expect(syntheticMinor.ageBand).toBe('UNDER_18_SYNTHETIC_DEMO');
+    expect(syntheticMinor.isSyntheticDemo).toBe(true);
+    expect(syntheticMinor.capabilities.adultHealthCalculator).toBe(false);
+    expect(syntheticMinor.capabilities.weightLossGoal).toBe(false);
+    expect(syntheticMinor.capabilities.neutralNutritionLog).toBe(true);
   });
 });

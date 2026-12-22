@@ -1,6 +1,6 @@
 # AGENTS.md — HealthMate AI Vietnam
 
-> **Repository Governance** | Phiên bản: `1.1` | Ngày: `14/12/2026` | Project Owner: Nguyễn Tiến Minh | Primary AI Coding Agent: Antigravity
+> **Repository Governance** | Phiên bản: `1.2` | Ngày: `20/12/2026` | Project Owner: Nguyễn Tiến Minh | Primary AI Coding Agent: Antigravity
 >
 > Governance cấp repository (cô đọng, tham chiếu tài liệu nguồn); quy tắc/quy trình chuyên biệt đặt tại `.agents/rules/` và `.agents/skills/`.
 
@@ -8,7 +8,7 @@
 
 - **Tầm nhìn dài hạn (`HM-CR-001`):** Nền tảng sức khỏe & dinh dưỡng AI cho **mọi lứa tuổi tại Việt Nam** theo lộ trình phân pha, minh bạch và an toàn (*“Hiểu cơ thể – Sống khỏe mỗi ngày”*).
 - **Mục tiêu:** Sản phẩm thực tế **Web MVP trước, Mobile sau** (chung REST API); ưu tiên **G1 Demo** (dữ liệu giả lập) trước **G2 Beta** (20 người dùng thật). MVP miễn phí (chưa thanh toán/subscription), trần **500.000 VNĐ/tháng**, checkpoint **12/01/2027** *(đánh giá lại khối lượng/nguồn lực)*.
-- **Đối tượng V1 MVP:** **Chỉ người trưởng thành `18+`** (cấm mở rộng sớm `< 18`/giám hộ; thai kỳ, bệnh nền phức tạp chuyển chuyên môn). Bảo toàn nguyên vẹn nghiên cứu `HM-BA-003` (`18+`).
+- **Đối tượng V1 MVP:** Đăng ký/vận hành thật **chỉ `18+`** (`HM-CR-002`: `AgeEligibilityPolicy` fail-closed; `< 18` chỉ mô phỏng synthetic cô lập tại G1, cấm người thật/giám hộ). Bảo toàn `HM-BA-003` (`18+`).
 - **Phạm vi MVP (`F01–F09`, chi tiết xem `docs/00-discovery/feasibility-report.md`):**
   - `F01` Authentication & Authorization, `F02` Health Profile, `F03` Health Calculator *(BMI Việt Nam/châu Á & Mifflin-St Jeor: Pending Validation)*, `F04` Vietnamese Food Database *(mục tiêu 50 NL + 20 món, tham chiếu USDA & công thức truy vết, chờ POC-DATA)*, `F05` AI Food Scanner *(bắt buộc xác nhận khẩu phần + nhập thủ công)*, `F06` Nutrition Diary *(lưu `nutrientSnapshot`)*, `F07` Weight Tracking, `F08` Health Dashboard, `F09` AI Health Assistant *(sau **F01–F08 ổn định**; **không mở công khai nếu chưa đạt safety gate**)*.
   - *Xuyên suốt:* Quản lý đồng ý (consent), xem/sửa/xuất/xóa dữ liệu, bảo mật P0, quota AI và manual fallback.
@@ -74,7 +74,7 @@ Quy trình bắt buộc cho mọi nhiệm vụ:
 - Tuyệt đối không chẩn đoán bệnh, kê đơn, đổi liều thuốc hay thay thế bác sĩ.
 - Không tự sinh số liệu dinh dưỡng làm dữ liệu chuẩn; dữ liệu thiếu lưu `null`; Backend tính từ nguồn truy vết và lưu `nutrientSnapshot`.
 - Người dùng bắt buộc xác nhận/sửa khẩu phần trước khi lưu; luôn có manual fallback khi AI lỗi hoặc vượt quota.
-- Tuân thủ `G0`→`G3`; mọi mở rộng `< 18` bắt buộc vượt **đủ 6 cổng `AGE-G01..AGE-G06` VÀ duyệt phát hành PO** (tắt tính năng lẻ không bỏ qua); `F09` chuyển `115`, trích nguồn thực, không ghi DB/tool, tắt công khai nếu chưa đạt safety gate.
+- Tuân thủ `G0`→`G3`; mở rộng người thật `< 18` bắt buộc vượt **đủ `AGE-G01..AGE-G06` VÀ duyệt PO** (`HM-CR-002`: không bypass `prod`); `F09` khóa (`LOCKED`), `115`, không ghi DB/tool.
 
 ## 10. Git Governance
 
