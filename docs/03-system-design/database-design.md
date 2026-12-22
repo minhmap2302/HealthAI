@@ -66,3 +66,5 @@ erDiagram
 4. `V4__create_food_entries_dish_groups_components_and_snapshots.sql`
 5. `V5__create_ai_metadata_quota_audit_and_privacy_requests.sql`
 6. `V6__seed_verified_dataset_a_portions_and_dataset_b_ingredients.sql` *(chỉ nạp sau khi dữ liệu qua kiểm chứng chất lượng)*
+
+> **Bổ sung `HM-CR-002` (`CR2-DEC-04`, `CR2-DEC-07`):** Flyway **`V1` bất biến** (`users.birth_date` là nguồn suy diễn tuổi tin cậy cho `AgeEligibilityPolicy`, không lưu tuổi tính sẵn dư thừa); không tạo `guardian_links` hay bảng lịch sử chat trong V1; mọi mở rộng DB tương lai chỉ dùng migration additive `V2+`.

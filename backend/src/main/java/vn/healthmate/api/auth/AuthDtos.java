@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import vn.healthmate.api.eligibility.AgeEligibilitySummary;
 
 public final class AuthDtos {
 
@@ -67,7 +68,8 @@ public final class AuthDtos {
         String email,
         AccountStatus accountStatus,
         boolean ageConfirmed18Plus,
-        List<ConsentSummary> consents
+        List<ConsentSummary> consents,
+        AgeEligibilitySummary eligibility
     ) {}
 
     public record AuthResponse(

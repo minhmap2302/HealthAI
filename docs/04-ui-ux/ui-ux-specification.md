@@ -100,3 +100,8 @@ stateDiagram-v2
 
 ## 5. Công cụ Ứng viên (Không cài đặt / Không sửa Figma)
 - **UI/UX Pro Max** & **Kombai**: Phiên bản/license/script vẫn `NOT_VERIFIED`; chưa cài đặt hay kích hoạt trong V1 Fast-Track.
+
+## 6. Bổ sung Thiết kế Thích ứng Độ tuổi (`HM-CR-002` — Google Stitch Addendum)
+- **Trạng thái đăng ký & nhãn Synthetic:** Giữ cứng đăng ký công khai **`18+`**; mọi kịch bản `< 18` minh họa G1 bắt buộc gắn nhãn *"Dữ liệu mô phỏng tổng hợp — Chế độ minh họa chính sách độ tuổi"*.
+- **Tính toán bị hạn chế & Mục tiêu trung tính:** Hiển thị trạng thái `UNAVAILABLE_FOR_AGE_GROUP` cho `F03` (không hiển thị số `0` giả); ẩn/khóa mục tiêu giảm cân & thâm hụt calo khi `weightLossGoal = false`.
+- **Giám hộ & AI Companion (`F09 LOCKED`):** Không vẽ luồng giám hộ vận hành trong V1; AI Companion A+B+C gắn nhãn **`F09 LOCKED / Proposed`**, hạn mức `3` chat/ngày, cảnh báo `115`, chưa lưu lịch sử chat hay contextual retrieval.

@@ -23,6 +23,7 @@ import vn.healthmate.api.auth.AuthDtos.UserSummary;
 import vn.healthmate.api.auth.RefreshTokenStore.IssuedRefreshToken;
 import vn.healthmate.api.auth.RefreshTokenStore.RotationResult;
 import vn.healthmate.api.auth.RefreshTokenStore.RotationStatus;
+import vn.healthmate.api.eligibility.AgeEligibilityPolicy;
 
 @Service
 public class AuthService {
@@ -37,6 +38,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final LoginRateLimiter loginRateLimiter;
     private final AuthProperties authProperties;
+    private final AgeEligibilityPolicy ageEligibilityPolicy;
     private final Clock clock;
     private final String dummyHash;
 
@@ -48,6 +50,7 @@ public class AuthService {
         PasswordEncoder passwordEncoder,
         LoginRateLimiter loginRateLimiter,
         AuthProperties authProperties,
+        AgeEligibilityPolicy ageEligibilityPolicy,
         Clock clock
     ) {
         this.userRepository = userRepository;
@@ -57,6 +60,7 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.loginRateLimiter = loginRateLimiter;
         this.authProperties = authProperties;
+        this.ageEligibilityPolicy = ageEligibilityPolicy;
         this.clock = clock;
         this.dummyHash = passwordEncoder.encode("dummy-constant-time-check-only");
     }
@@ -265,7 +269,14 @@ public class AuthService {
         List<ConsentSummary> list = consents.stream()
             .map(c -> new ConsentSummary(c.getPurpose(), c.getPolicyVersion(), c.isGranted(), c.getRecordedAt()))
             .toList();
-        return new UserSummary(user.getId(), user.getEmail(), user.getAccountStatus(), user.isAgeConfirmed18Plus(), list);
+        return new UserSummary(
+            user.getId(),
+            user.getEmail(),
+            user.getAccountStatus(),
+            user.isAgeConfirmed18Plus(),
+            list,
+            ageEligibilityPolicy.evaluate(user)
+        );
     }
 
     private static void validatePasswordByteLength(String password) {

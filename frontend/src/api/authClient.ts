@@ -5,12 +5,82 @@ export interface ConsentSummary {
   recordedAt: string;
 }
 
+export type AgeBand = 'ADULT_18_PLUS' | 'UNDER_18_SYNTHETIC_DEMO' | 'UNKNOWN_RESTRICTED';
+
+export interface EligibilityCapabilities {
+  adultHealthCalculator: boolean;
+  weightLossGoal: boolean;
+  neutralNutritionLog: boolean;
+  aiVisionScan: boolean;
+  aiCompanion: boolean;
+  guardianWorkflow: boolean;
+}
+
+export interface AgeEligibilitySummary {
+  ageBand: AgeBand;
+  isSyntheticDemo: boolean;
+  policyVersion: string;
+  capabilities: EligibilityCapabilities;
+}
+
+export const FAIL_CLOSED_ELIGIBILITY: AgeEligibilitySummary = Object.freeze({
+  ageBand: 'UNKNOWN_RESTRICTED',
+  isSyntheticDemo: false,
+  policyVersion: 'cr2-v1',
+  capabilities: Object.freeze({
+    adultHealthCalculator: false,
+    weightLossGoal: false,
+    neutralNutritionLog: false,
+    aiVisionScan: false,
+    aiCompanion: false,
+    guardianWorkflow: false
+  })
+});
+
+const KNOWN_AGE_BANDS: ReadonlySet<string> = new Set<AgeBand>([
+  'ADULT_18_PLUS',
+  'UNDER_18_SYNTHETIC_DEMO',
+  'UNKNOWN_RESTRICTED'
+]);
+
+export function resolveFailClosedEligibility(
+  summary?: Partial<AgeEligibilitySummary> | null
+): AgeEligibilitySummary {
+  if (!summary || typeof summary !== 'object') {
+    return FAIL_CLOSED_ELIGIBILITY;
+  }
+  const ageBand = summary.ageBand;
+  if (typeof ageBand !== 'string' || !KNOWN_AGE_BANDS.has(ageBand) || ageBand === 'UNKNOWN_RESTRICTED') {
+    return FAIL_CLOSED_ELIGIBILITY;
+  }
+  const caps = summary.capabilities;
+  if (!caps || typeof caps !== 'object') {
+    return FAIL_CLOSED_ELIGIBILITY;
+  }
+  return {
+    ageBand: ageBand as AgeBand,
+    isSyntheticDemo: summary.isSyntheticDemo === true,
+    policyVersion: typeof summary.policyVersion === 'string' && summary.policyVersion.length > 0
+      ? summary.policyVersion
+      : 'cr2-v1',
+    capabilities: {
+      adultHealthCalculator: caps.adultHealthCalculator === true,
+      weightLossGoal: caps.weightLossGoal === true,
+      neutralNutritionLog: caps.neutralNutritionLog === true,
+      aiVisionScan: caps.aiVisionScan === true,
+      aiCompanion: caps.aiCompanion === true,
+      guardianWorkflow: caps.guardianWorkflow === true
+    }
+  };
+}
+
 export interface UserSummary {
   id: number;
   email: string;
   accountStatus: 'ACTIVE' | 'DELETION_PENDING' | 'DELETED';
   ageConfirmed18Plus: boolean;
   consents: ConsentSummary[];
+  eligibility?: AgeEligibilitySummary;
 }
 
 export interface AuthResponse {

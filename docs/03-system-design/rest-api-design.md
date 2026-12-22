@@ -17,7 +17,8 @@
 - **`F09` (`NON-OPERATIONAL / FEATURE_LOCKED`):** Mọi tuyến `/api/v1/ai/assistant/*` giữ khóa `503 FEATURE_LOCKED` (không expose công khai).
 
 ## 2. Danh mục Endpoint Cốt lõi
-- **Auth & Refresh (`F01`):** `POST /auth/register` (`18+`, consent), `POST /auth/login`, `POST /auth/refresh` (rotation + reuse detection), `POST /auth/logout`.
+- **Auth & Refresh (`F01`):** `POST /auth/register` (`18+`, consent), `POST /auth/login`, `POST /auth/refresh` (rotation + reuse detection), `POST /auth/logout`, `GET /auth/me` (trả thông tin tài khoản + trường additive `eligibility: { ageBand, isSyntheticDemo, policyVersion, capabilities }` theo `HM-CR-002` — fail-closed, backend là nguồn thẩm quyền duy nhất).
+- **Age Eligibility Errors (`HM-CR-002`):** Endpoint bị hạn chế theo độ tuổi trả RFC 7807 `403 FEATURE_RESTRICTED_FOR_AGE_GROUP`; `F03` trả `calculationStatus: "UNAVAILABLE_FOR_AGE_GROUP"` với `bmi/bmr/tdee = null` cho kịch bản synthetic `< 18`.
 - **Consent & Data Rights:** `GET/PUT /privacy/consents`, `POST/GET /privacy/exports`, `POST /privacy/deletion-requests`.
 - **Profile & Metrics (`F02`, `F03`):** `GET/PUT /profile`, `GET /profile/metrics`.
 - **Nutrition Catalog (`F04` — Dataset A & B):** `GET /foods?q=&basis=&page=&size=`, `GET /foods/{id}` (kèm `portions[]` & `densityGPerMl`), `GET /recipes/{id}`.
