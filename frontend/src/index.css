@@ -1,16 +1,269 @@
+@import "./fonts.css";
 @import "tailwindcss";
 
+/* ==========================================================================
+   CaloViet Design Language — CDL v1.3 (Health Bento Space)
+   Tailwind CSS 4 CSS-First @theme Tokens (Monochrome Space + Champagne Gold + CaloMotion 2.0)
+   ========================================================================== */
 @theme {
-  --color-hm-primary: #15803D;
-  --color-hm-surface: #FFFFFF;
-  --color-hm-bg: #F8FAFC;
-  --color-hm-text: #0F172A;
-  --color-hm-warning: #B45309;
-  --color-hm-error: #B91C1C;
+  /* Core Monochrome Space Palette */
+  --color-cv-bg: #050505;
+  --color-cv-bg-secondary: #0D0D0D;
+  --color-cv-surface: #171717;
+  --color-cv-surface-hover: #212121;
+  --color-cv-border: #2B2B2B;
+  --color-cv-border-strong: #3F3F3F;
+  --color-cv-border-luminous: rgba(255, 255, 255, 0.16);
+
+  /* Restrained Champagne-Gold Brand Accent (Compatible with Official CaloViet Logo) */
+  --color-cv-gold: #D6B77A;
+  --color-cv-gold-soft: rgba(214, 183, 122, 0.14);
+  --color-cv-gold-border: rgba(214, 183, 122, 0.34);
+
+  /* High-Contrast Monochrome Typography (WCAG AA/AAA Verified on #050505/#171717) */
+  --color-cv-ink: #FFFFFF;
+  --color-cv-ink-secondary: #B0B0B0;
+  --color-cv-ink-muted: #8E8E8E;
+
+  /* Restrained Dark-Surface Semantic States (Color + Icon Always) */
+  --color-cv-success-bg: rgba(34, 197, 94, 0.12);
+  --color-cv-success-border: rgba(74, 222, 128, 0.30);
+  --color-cv-success-ink: #86EFAC;
+
+  --color-cv-warn-bg: rgba(245, 158, 11, 0.12);
+  --color-cv-warn-border: rgba(251, 191, 36, 0.32);
+  --color-cv-warn-ink: #FCD34D;
+
+  --color-cv-error-bg: rgba(239, 68, 68, 0.14);
+  --color-cv-error-border: rgba(248, 113, 113, 0.34);
+  --color-cv-error-ink: #FCA5A5;
+
+  /* Typography Families (100% Local SIL OFL 1.1 — Zero External CDN) */
+  --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-editorial: "Noto Serif", "Be Vietnam Pro", Georgia, serif;
+  --font-display-en: "Bellefair", "Noto Serif", Georgia, serif;
+
+  /* Deep Space Luminous Elevation */
+  --shadow-cv-hairline: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 1px 2px rgba(0, 0, 0, 0.6);
+  --shadow-cv-card: 0 1px 0 rgba(255, 255, 255, 0.09) inset, 0 18px 44px -16px rgba(0, 0, 0, 0.85);
+  --shadow-cv-elevated: 0 1px 0 rgba(255, 255, 255, 0.13) inset, 0 26px 60px -20px rgba(0, 0, 0, 0.92);
+  --shadow-cv-window: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 32px 84px -18px rgba(0, 0, 0, 0.92), 0 0 60px -18px rgba(255, 255, 255, 0.08);
 }
 
-body {
-  font-size: 16px;
-  background-color: var(--color-hm-bg);
-  color: var(--color-hm-text);
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color: var(--color-cv-ink);
+    background-color: var(--color-cv-bg);
+    color-scheme: dark;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid #FFFFFF;
+      outline-offset: 2px;
+    }
+  }
+
+  /* UX-05: Keep Browser-Autofilled Inputs Dark & High-Contrast Without Disabling Password Managers */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: #FFFFFF !important;
+    caret-color: #FFFFFF !important;
+    -webkit-box-shadow: 0 0 0 1000px #090909 inset !important;
+    box-shadow: 0 0 0 1000px #090909 inset !important;
+    border-color: #464646 !important;
+    transition: background-color 9999s ease-in-out 0s;
+  }
+
+  input:autofill {
+    background-color: #090909 !important;
+    color: #FFFFFF !important;
+  }
+}
+
+/* Public Landing Deep Space Monochrome Atmosphere */
+.cv-space-hero {
+  background:
+    radial-gradient(60% 48% at 50% 0%, rgba(255, 255, 255, 0.10) 0%, rgba(214, 183, 122, 0.04) 40%, rgba(5, 5, 5, 0) 76%),
+    radial-gradient(38% 34% at 82% 24%, rgba(255, 255, 255, 0.05) 0%, rgba(5, 5, 5, 0) 70%),
+    radial-gradient(38% 34% at 18% 28%, rgba(255, 255, 255, 0.04) 0%, rgba(5, 5, 5, 0) 70%),
+    #050505;
+}
+
+/* Auth Shell Deep Space Static Atmosphere (Zero Canvas, Cinematic Orbital Depth + Restrained Gold Warmth) */
+.cv-space-auth {
+  background-color: #050505;
+  background-image:
+    radial-gradient(56% 48% at 24% 14%, rgba(255, 255, 255, 0.085) 0%, rgba(214, 183, 122, 0.035) 38%, rgba(5, 5, 5, 0) 74%),
+    radial-gradient(44% 38% at 84% 88%, rgba(255, 255, 255, 0.045) 0%, rgba(5, 5, 5, 0) 70%),
+    radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 32px 32px;
+}
+
+/* Operational Bento Space Static Atmosphere (Zero Canvas, Zero RAF, 10% Restrained Spatial Depth) */
+.cv-space-workspace {
+  background-color: #050505;
+  background-image:
+    radial-gradient(58% 34% at 52% 0%, rgba(255, 255, 255, 0.055) 0%, rgba(214, 183, 122, 0.02) 42%, rgba(5, 5, 5, 0) 76%),
+    radial-gradient(30% 24% at 96% 8%, rgba(255, 255, 255, 0.03) 0%, rgba(5, 5, 5, 0) 70%),
+    radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 34px 34px;
+  background-position: 0 0, 0 0, 0 0;
+}
+
+/* Fixed Desktop Sidebar Spatial Rail */
+.cv-sidebar-rail {
+  background: linear-gradient(180deg, #0E0E0E 0%, #090909 55%, #070707 100%);
+  border-right: 1px solid #262626;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.04), 12px 0 36px -24px rgba(0, 0, 0, 0.9);
+}
+
+/* Layered Bento Space Surfaces */
+.cv-bento-panel {
+  background: linear-gradient(180deg, rgba(19, 19, 19, 0.94) 0%, rgba(12, 12, 12, 0.98) 100%);
+  border: 1px solid #2B2B2B;
+  box-shadow: var(--shadow-cv-card);
+}
+
+.cv-bento-elevated {
+  background: linear-gradient(165deg, rgba(28, 28, 28, 0.96) 0%, rgba(16, 16, 16, 0.98) 100%);
+  border: 1px solid #333333;
+  box-shadow: var(--shadow-cv-elevated);
+}
+
+.cv-bento-hero {
+  background:
+    radial-gradient(88% 92% at 100% 0%, rgba(214, 183, 122, 0.075) 0%, rgba(255, 255, 255, 0.03) 36%, rgba(23, 23, 23, 0) 68%),
+    linear-gradient(160deg, #1A1A1A 0%, #0F0F0F 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: var(--shadow-cv-elevated);
+}
+
+.cv-bento-interactive {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 220ms ease,
+    background-color 180ms ease;
+}
+
+.cv-bento-interactive:hover {
+  border-color: #464646;
+  transform: translateY(-1px);
+}
+
+.cv-glass-bar {
+  background: rgba(5, 5, 5, 0.84);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.cv-glass-dock {
+  background: rgba(13, 13, 13, 0.90);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.cv-luminous-border {
+  border: 1px solid #303030;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+}
+
+.cv-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Monochrome Scrollbars for Internal Sidebar & Table Regions */
+.cv-scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #2E2E2E transparent;
+}
+
+.cv-scroll-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.cv-scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cv-scroll-thin::-webkit-scrollbar-thumb {
+  background-color: #2E2E2E;
+  border-radius: 9999px;
+}
+
+.cv-scroll-thin::-webkit-scrollbar-thumb:hover {
+  background-color: #444444;
+}
+
+/* Restrained CaloMotion V2.0 Entrance & Interactive Transitions */
+@keyframes cvFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cv-enter {
+  animation: cvFadeUp 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cv-transition {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 220ms ease,
+    color 180ms ease,
+    opacity 220ms ease;
+}
+
+.cv-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 540ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cv-reveal[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .cv-bento-interactive:hover {
+    transform: none !important;
+  }
+
+  .cv-enter,
+  .cv-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
 }
