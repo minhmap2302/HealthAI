@@ -1,62 +1,214 @@
-import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ApiProblemError } from '../api/authClient';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  ApiProblemError,
+  getHomeRouteForRole,
+  resolveUserRole
+} from '../api/authClient';
 import { useAuth } from '../auth/AuthContext';
+import { AuthShell, type AuthValueCard } from '../components/AuthShell';
+import {
+  Badge,
+  Button,
+  CheckboxTile,
+  FormField,
+  NotificationBanner,
+  PasswordInput,
+  PillLink,
+  RoleBadge,
+  TextInput
+} from '../components/ui/Primitives';
 
-export function AuthPage({ initialMode = 'login' }: { initialMode?: 'login' | 'register' }) {
-  const { user, login, register, logout } = useAuth();
+interface AuthPageProps {
+  initialMode?: 'login' | 'register';
+}
+
+interface AuthLocationState {
+  from?: string;
+  notice?: string;
+}
+
+const AUTH_VALUE_CARDS: readonly AuthValueCard[] = [
+  {
+    tag: 'Minh bạch dữ liệu',
+    title: '7 chỉ số dinh dưỡng truy vết',
+    body: 'Năng lượng, đạm, tinh bột, béo, đường, xơ và natri từ nguồn chuẩn — giá trị thiếu luôn hiển thị “—”.'
+  },
+  {
+    tag: 'Chủ động đồng hành',
+    title: 'Độc lập hoặc kết nối Coach',
+    body: 'Sử dụng cá nhân ngay hôm nay; chia sẻ dữ liệu với Huấn luyện viên chỉ khi bạn đồng ý tường minh.'
+  }
+];
+
+const AUTH_SAFETY_NOTES: readonly string[] = [
+  'Dành cho người trưởng thành từ đủ 18 tuổi',
+  'Không chẩn đoán bệnh, không kê đơn và không thay thế bác sĩ'
+];
+
+export function isAtLeast18YearsOld(birthDateStr: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDateStr.trim());
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1;
+  const currentDay = now.getDate();
+
+  let age = currentYear - year;
+  if (currentMonth < month || (currentMonth === month && currentDay < day)) {
+    age -= 1;
+  }
+  return age >= 18;
+}
+
+/**
+ * Canonical Authentication Page — CDL v1.3 (Health Bento Space).
+ * - UX-01: URL & mode strictly synchronized across direct routes, tab switch, refresh, and history back/forward.
+ * - UX-02: Login-required transient notices are scoped to Login mode and cleared on mode switch.
+ * - UX-03: Login and Register maintain completely isolated React state and distinct form/input elements.
+ * - UX-04/05: Accessible show/hide PasswordInput controls + dark autofill support.
+ * - UX-06: Single clear Coach invitation activation entry point (no redundant footer duplicate).
+ * - UX-07: Standardized validation, server errors, loading/disabled states, and mandatory 18+/consent rules.
+ */
+export function AuthPage({ initialMode }: AuthPageProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const { user, login, register, logout, sessionNotice, clearSessionNotice } = useAuth();
 
-  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  // UX-01: Single source of truth derived from current URL (query param -> pathname -> initialMode)
+  const queryMode = searchParams.get('mode');
+  const mode: 'login' | 'register' =
+    queryMode === 'register'
+      ? 'register'
+      : queryMode === 'login'
+        ? 'login'
+        : location.pathname === '/register'
+          ? 'register'
+          : location.pathname === '/login'
+            ? 'login'
+            : initialMode ?? 'login';
+
+  // UX-03: Strictly isolated Login credential state
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+
+  // UX-03: Strictly isolated Registration state (never inherits Login credentials)
+  const [registerEmail, setRegisterEmail] = useState('');
+  const [registerPassword, setRegisterPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [ageConfirmed18Plus, setAgeConfirmed18Plus] = useState(false);
   const [coreConsentGranted, setCoreConsentGranted] = useState(false);
   const [aiVisionConsentGranted, setAiVisionConsentGranted] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  // Re-arm notice display if a fresh session-revocation notice arrives from AuthContext
+  useEffect(() => {
+    if (sessionNotice) setNoticeDismissed(false);
+  }, [sessionNotice]);
+
+  // UX-02: Scope login-required location notice exclusively to login mode & suppress once user switches modes
+  const locationState = (location.state as AuthLocationState | null) ?? null;
+  const activeNotice =
+    mode === 'login' && !noticeDismissed ? (sessionNotice ?? locationState?.notice ?? null) : null;
+
+  function switchMode(nextMode: 'login' | 'register') {
+    if (nextMode === mode) return;
     setErrorMessage(null);
     setFieldErrors({});
+    setNoticeDismissed(true);
+    clearSessionNotice();
+    navigate(`/auth?mode=${nextMode}`, { state: null });
+  }
 
-    if (mode === 'register') {
-      const localErrors: Record<string, string> = {};
-      if (!birthDate) localErrors.birthDate = 'Vui lòng nhập ngày sinh.';
-      if (!ageConfirmed18Plus) localErrors.ageConfirmed18Plus = 'V1 chỉ dành cho người từ đủ 18 tuổi trở lên.';
-      if (!coreConsentGranted) localErrors.coreConsentGranted = 'Bắt buộc đồng ý điều khoản dịch vụ cốt lõi.';
-      if (Object.keys(localErrors).length > 0) {
-        setFieldErrors(localErrors);
-        setErrorMessage('Vui lòng kiểm tra lại thông tin đăng ký.');
-        return;
-      }
+  async function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage(null);
+    setFieldErrors({});
+    clearSessionNotice();
+
+    const nextErrors: Record<string, string> = {};
+    if (!loginEmail.trim()) nextErrors.email = 'Vui lòng nhập địa chỉ email.';
+    if (!loginPassword) nextErrors.password = 'Vui lòng nhập mật khẩu.';
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setErrorMessage('Vui lòng nhập đầy đủ email và mật khẩu để đăng nhập.');
+      return;
     }
 
     setSubmitting(true);
     try {
-      if (mode === 'login') {
-        await login({ email, password });
-      } else {
-        await register({
-          email,
-          password,
-          birthDate,
-          ageConfirmed18Plus,
-          coreConsentGranted,
-          aiVisionConsentGranted,
-          policyVersion: 'v1.0'
-        });
-      }
-      navigate('/dashboard');
+      const loggedInUser = await login({ email: loginEmail.trim(), password: loginPassword });
+      const targetRoute = getHomeRouteForRole(resolveUserRole(loggedInUser));
+      navigate(targetRoute, { replace: true });
     } catch (err) {
       if (err instanceof ApiProblemError) {
-        setErrorMessage(err.messageVi);
-        setFieldErrors(err.fieldErrors);
+        setErrorMessage(err.messageVi || 'Yêu cầu xác thực không thành công.');
+        setFieldErrors(err.fieldErrors || {});
       } else {
-        setErrorMessage('Không thể kết nối máy chủ xác thực. Vui lòng thử lại.');
+        setErrorMessage(
+          'Không thể kết nối máy chủ dịch vụ — vui lòng kiểm tra lại kết nối và thử lại.'
+        );
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleRegisterSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage(null);
+    setFieldErrors({});
+    clearSessionNotice();
+
+    const nextErrors: Record<string, string> = {};
+    if (!registerEmail.trim()) nextErrors.email = 'Vui lòng nhập địa chỉ email.';
+    if (registerPassword.length < 8) nextErrors.password = 'Mật khẩu phải có ít nhất 8 ký tự.';
+    if (!birthDate) {
+      nextErrors.birthDate = 'Vui lòng chọn ngày sinh đầy đủ.';
+    } else if (!isAtLeast18YearsOld(birthDate)) {
+      nextErrors.birthDate = 'CaloViet hiện chỉ dành cho người từ đủ 18 tuổi trở lên.';
+    }
+    if (!ageConfirmed18Plus) nextErrors.ageConfirmed18Plus = 'Bạn cần xác nhận từ đủ 18 tuổi.';
+    if (!coreConsentGranted) {
+      nextErrors.coreConsentGranted = 'Cần đồng ý điều khoản cốt lõi để tạo tài khoản.';
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setErrorMessage('Vui lòng kiểm tra lại thông tin đăng ký trước khi tiếp tục.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const registeredUser = await register({
+        email: registerEmail.trim(),
+        password: registerPassword,
+        displayName: displayName.trim() || undefined,
+        birthDate,
+        ageConfirmed18Plus,
+        coreConsentGranted,
+        aiVisionConsentGranted,
+        policyVersion: 'v1.0'
+      });
+      const targetRoute = getHomeRouteForRole(resolveUserRole(registeredUser));
+      navigate(targetRoute, { replace: true });
+    } catch (err) {
+      if (err instanceof ApiProblemError) {
+        setErrorMessage(err.messageVi || 'Yêu cầu đăng ký không thành công.');
+        setFieldErrors(err.fieldErrors || {});
+      } else {
+        setErrorMessage(
+          'Không thể kết nối máy chủ dịch vụ — vui lòng kiểm tra lại kết nối và thử lại.'
+        );
       }
     } finally {
       setSubmitting(false);
@@ -64,157 +216,269 @@ export function AuthPage({ initialMode = 'login' }: { initialMode?: 'login' | 'r
   }
 
   if (user) {
+    const currentRole = resolveUserRole(user);
+    const homeRoute = getHomeRouteForRole(currentRole);
     return (
-      <section className="bg-white rounded-xl border border-slate-200 p-6 space-y-4 max-w-lg mx-auto">
-        <h1 className="text-xl font-bold text-[#0F172A]">Phiên đăng nhập CaloViet</h1>
-        <p className="text-base text-slate-700">
-          Đã đăng nhập: <span className="font-semibold">{user.email}</span>
-        </p>
-        <p className="text-sm text-slate-600">Trạng thái: Người trưởng thành 18+ · Tài khoản {user.accountStatus}</p>
-        <button
-          type="button"
-          onClick={() => void logout()}
-          className="min-h-[44px] px-4 py-2 rounded-lg bg-slate-800 text-white font-medium hover:bg-slate-700"
-        >
-          Đăng xuất
-        </button>
-      </section>
+      <AuthShell
+        eyebrow="Phiên làm việc đang hoạt động"
+        headline="Hiểu cơ thể. Làm chủ dinh dưỡng."
+        description="Tài khoản của bạn đã được xác thực an toàn. Bạn có thể tiếp tục vào không gian làm việc phù hợp hoặc đăng xuất khỏi thiết bị này."
+        valueCards={AUTH_VALUE_CARDS}
+        safetyNotes={AUTH_SAFETY_NOTES}
+        footerLeft={
+          <Link to="/" className="hover:text-white cv-transition">
+            ← Về trang giới thiệu
+          </Link>
+        }
+      >
+        <div className="space-y-6 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Badge tone="success">Đã xác thực phiên</Badge>
+            <RoleBadge role={currentRole} />
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-[22px] font-semibold text-white">Phiên đăng nhập hiện tại</h2>
+            <p className="text-[14px] text-[#B0B0B0] leading-relaxed">
+              Bạn đang đăng nhập với tài khoản{' '}
+              <strong className="text-white">{user.displayName || user.email}</strong> ({user.email}).
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-3 pt-2">
+            <PillLink to={homeRoute} variant="primary" size="lg">
+              Vào không gian làm việc →
+            </PillLink>
+            <Button variant="secondary" size="lg" onClick={() => void logout()}>
+              Đăng xuất
+            </Button>
+          </div>
+        </div>
+      </AuthShell>
     );
   }
 
   return (
-    <section className="bg-white rounded-xl border border-slate-200 p-6 space-y-5 max-w-lg mx-auto">
-      <header className="space-y-1">
-        <span className="inline-block text-xs font-semibold px-2 py-1 rounded bg-emerald-100 text-[#15803D]">
-          CaloViet · F01 · Dành cho người trưởng thành 18+
-        </span>
-        <h1 className="text-2xl font-bold text-[#0F172A]">
-          {mode === 'login' ? 'Đăng nhập tài khoản' : 'Đăng ký tài khoản mới'}
-        </h1>
-      </header>
-
-      <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Chọn chế độ xác thực">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'login'}
-          onClick={() => { setMode('login'); setErrorMessage(null); setFieldErrors({}); }}
-          className={`min-h-[44px] rounded-lg font-medium border ${mode === 'login' ? 'bg-[#15803D] text-white border-[#15803D]' : 'bg-white text-slate-700 border-slate-300'}`}
-        >
-          Đăng nhập
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'register'}
-          onClick={() => { setMode('register'); setErrorMessage(null); setFieldErrors({}); }}
-          className={`min-h-[44px] rounded-lg font-medium border ${mode === 'register' ? 'bg-[#15803D] text-white border-[#15803D]' : 'bg-white text-slate-700 border-slate-300'}`}
-        >
-          Đăng ký 18+
-        </button>
-      </div>
-
-      {errorMessage && (
-        <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-[#B91C1C] text-sm">
-          {errorMessage}
-        </div>
-      )}
-
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
-        <div>
-          <label htmlFor="auth-email" className="block text-sm font-medium text-slate-800 mb-1">
-            Email
-          </label>
-          <input
-            id="auth-email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="ban@example.vn"
-            className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-base"
-          />
-          {fieldErrors.email && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.email}</p>}
+    <AuthShell
+      eyebrow="Không gian dinh dưỡng 18+"
+      headline="Hiểu cơ thể. Làm chủ dinh dưỡng."
+      description="Theo dõi bữa ăn minh bạch mỗi ngày — tự chủ hoàn toàn hoặc đồng hành cùng Huấn luyện viên khi bạn đồng ý."
+      valueCards={AUTH_VALUE_CARDS}
+      safetyNotes={AUTH_SAFETY_NOTES}
+      footerLeft={
+        <Link to="/" className="hover:text-white cv-transition">
+          ← Về trang giới thiệu
+        </Link>
+      }
+    >
+      <div className="space-y-5">
+        {/* Accessible Mode Switcher (UX-01: Syncs URL & Form State) */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="tablist"
+            aria-label="Chế độ xác thực"
+            className="inline-flex rounded-full border border-[#303030] bg-[#080808] p-1"
+          >
+            <button
+              role="tab"
+              aria-selected={mode === 'login'}
+              type="button"
+              onClick={() => switchMode('login')}
+              className={`rounded-full px-4 py-1.5 text-[13px] font-medium cv-transition cursor-pointer ${
+                mode === 'login' ? 'bg-white text-[#050505]' : 'text-[#B0B0B0] hover:text-white'
+              }`}
+            >
+              Đăng nhập
+            </button>
+            <button
+              role="tab"
+              aria-selected={mode === 'register'}
+              type="button"
+              onClick={() => switchMode('register')}
+              className={`rounded-full px-4 py-1.5 text-[13px] font-medium cv-transition cursor-pointer ${
+                mode === 'register' ? 'bg-white text-[#050505]' : 'text-[#B0B0B0] hover:text-white'
+              }`}
+            >
+              Đăng ký (18+)
+            </button>
+          </div>
+          <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--color-cv-gold)]">
+            {mode === 'login' ? 'Xác thực an toàn' : 'Khách hàng 18+'}
+          </span>
         </div>
 
-        <div>
-          <label htmlFor="auth-password" className="block text-sm font-medium text-slate-800 mb-1">
-            Mật khẩu
-          </label>
-          <input
-            id="auth-password"
-            type="password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Tối thiểu 8 ký tự"
-            className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-base"
-          />
-          {fieldErrors.password && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.password}</p>}
+        <div className="space-y-1">
+          <h2 className="text-[22px] sm:text-[24px] font-semibold tracking-[-0.02em] text-white">
+            {mode === 'login' ? 'Chào mừng trở lại CaloViet' : 'Tạo tài khoản CaloViet'}
+          </h2>
+          <p className="text-[13.5px] text-[#B0B0B0] leading-relaxed">
+            {mode === 'login'
+              ? 'Đăng nhập bằng email và mật khẩu để truy cập đúng không gian vai trò của bạn.'
+              : 'Dành cho người từ đủ 18 tuổi. Tự đăng ký công khai chỉ tạo tài khoản Khách hàng.'}
+          </p>
         </div>
 
-        {mode === 'register' && (
-          <>
-            <div>
-              <label htmlFor="auth-birthdate" className="block text-sm font-medium text-slate-800 mb-1">
-                Ngày sinh (bắt buộc từ đủ 18 tuổi)
-              </label>
-              <input
-                id="auth-birthdate"
-                type="date"
-                required
-                value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-base"
-              />
-              {fieldErrors.birthDate && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.birthDate}</p>}
-            </div>
-
-            <label className="flex items-start gap-3 min-h-[44px] cursor-pointer text-sm text-slate-800">
-              <input
-                type="checkbox"
-                checked={ageConfirmed18Plus}
-                onChange={(e) => setAgeConfirmed18Plus(e.target.checked)}
-                className="mt-1 h-5 w-5"
-              />
-              <span>Tôi xác nhận mình từ đủ 18 tuổi trở lên (bắt buộc cho phiên bản V1).</span>
-            </label>
-            {fieldErrors.ageConfirmed18Plus && <p className="text-xs text-[#B91C1C]">{fieldErrors.ageConfirmed18Plus}</p>}
-
-            <label className="flex items-start gap-3 min-h-[44px] cursor-pointer text-sm text-slate-800">
-              <input
-                type="checkbox"
-                checked={coreConsentGranted}
-                onChange={(e) => setCoreConsentGranted(e.target.checked)}
-                className="mt-1 h-5 w-5"
-              />
-              <span>Tôi đồng ý điều khoản dịch vụ và xử lý dữ liệu cốt lõi (bắt buộc, phiên bản v1.0).</span>
-            </label>
-            {fieldErrors.coreConsentGranted && <p className="text-xs text-[#B91C1C]">{fieldErrors.coreConsentGranted}</p>}
-
-            <label className="flex items-start gap-3 min-h-[44px] cursor-pointer text-sm text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200">
-              <input
-                type="checkbox"
-                checked={aiVisionConsentGranted}
-                onChange={(e) => setAiVisionConsentGranted(e.target.checked)}
-                className="mt-1 h-5 w-5"
-              />
-              <span>
-                (Tùy chọn) Tôi đồng ý gửi ảnh bữa ăn đã xóa siêu dữ liệu EXIF để AI gợi ý món ăn. Không lưu ảnh gốc mặc định; có thể tắt bất kỳ lúc nào.
-              </span>
-            </label>
-          </>
+        {activeNotice && !errorMessage && (
+          <NotificationBanner tone="warning">{activeNotice}</NotificationBanner>
         )}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full min-h-[44px] px-4 py-2 rounded-lg bg-[#15803D] text-white font-semibold hover:bg-emerald-800 disabled:opacity-60"
-        >
-          {submitting ? 'Đang xử lý...' : mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}
-        </button>
-      </form>
-    </section>
+        {errorMessage && (
+          <NotificationBanner tone="error">{errorMessage}</NotificationBanner>
+        )}
+
+        {mode === 'login' ? (
+          <form
+            key="login-form"
+            onSubmit={handleLoginSubmit}
+            className="space-y-4"
+            aria-busy={submitting}
+            noValidate
+          >
+            <FormField id="login-email" label="Email" error={fieldErrors.email}>
+              <TextInput
+                id="login-email"
+                name="loginEmail"
+                type="email"
+                autoComplete="username"
+                disabled={submitting}
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="tenban@example.vn"
+                hasError={Boolean(fieldErrors.email)}
+                aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
+              />
+            </FormField>
+
+            <FormField id="login-password" label="Mật khẩu" error={fieldErrors.password}>
+              <PasswordInput
+                id="login-password"
+                name="loginPassword"
+                autoComplete="current-password"
+                disabled={submitting}
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="Nhập mật khẩu tài khoản"
+                hasError={Boolean(fieldErrors.password)}
+                aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
+              />
+            </FormField>
+
+            <Button type="submit" variant="primary" size="lg" fullWidth disabled={submitting}>
+              {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
+            </Button>
+          </form>
+        ) : (
+          <form
+            key="register-form"
+            onSubmit={handleRegisterSubmit}
+            className="space-y-3.5"
+            aria-busy={submitting}
+            noValidate
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <FormField id="register-email" label="Email" error={fieldErrors.email}>
+                <TextInput
+                  id="register-email"
+                  name="registerEmail"
+                  type="email"
+                  autoComplete="email"
+                  disabled={submitting}
+                  value={registerEmail}
+                  onChange={(e) => setRegisterEmail(e.target.value)}
+                  placeholder="tenban@example.vn"
+                  hasError={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
+                />
+              </FormField>
+
+              <FormField id="register-password" label="Mật khẩu" error={fieldErrors.password}>
+                <PasswordInput
+                  id="register-password"
+                  name="registerPassword"
+                  autoComplete="new-password"
+                  disabled={submitting}
+                  value={registerPassword}
+                  onChange={(e) => setRegisterPassword(e.target.value)}
+                  placeholder="Tối thiểu 8 ký tự"
+                  hasError={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? 'register-password-error' : undefined}
+                />
+              </FormField>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <FormField id="register-displayname" label="Tên hiển thị (tùy chọn)">
+                <TextInput
+                  id="register-displayname"
+                  name="displayName"
+                  type="text"
+                  maxLength={120}
+                  autoComplete="name"
+                  disabled={submitting}
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="Ví dụ: Nguyễn Minh Anh"
+                />
+              </FormField>
+
+              <FormField
+                id="register-birthdate"
+                label="Ngày sinh (đủ 18 tuổi)"
+                error={fieldErrors.birthDate}
+              >
+                <TextInput
+                  id="register-birthdate"
+                  name="birthDate"
+                  type="date"
+                  disabled={submitting}
+                  value={birthDate}
+                  onChange={(e) => setBirthDate(e.target.value)}
+                  hasError={Boolean(fieldErrors.birthDate)}
+                  aria-describedby={fieldErrors.birthDate ? 'register-birthdate-error' : undefined}
+                  className="cv-tabular"
+                />
+              </FormField>
+            </div>
+
+            <fieldset className="space-y-2 rounded-[14px] border border-[#2C2C2C] bg-[#080808]/90 p-3.5">
+              <legend className="px-1.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#E0E0E0]">
+                Xác nhận độ tuổi &amp; Quyền riêng tư
+              </legend>
+
+              <CheckboxTile checked={ageConfirmed18Plus} onChange={setAgeConfirmed18Plus}>
+                Tôi xác nhận từ đủ <strong className="text-white">18 tuổi</strong> trở lên theo quy định sử dụng CaloViet.
+              </CheckboxTile>
+
+              <CheckboxTile checked={coreConsentGranted} onChange={setCoreConsentGranted}>
+                Tôi đồng ý xử lý dữ liệu dinh dưỡng cốt lõi cho tài khoản cá nhân (bắt buộc).
+              </CheckboxTile>
+
+              <CheckboxTile
+                checked={aiVisionConsentGranted}
+                onChange={setAiVisionConsentGranted}
+                subtle
+              >
+                <strong className="text-white">Tùy chọn (mặc định tắt):</strong> Cho phép gửi ảnh món ăn tối giản để AI gợi ý khi tính năng sẵn sàng.
+              </CheckboxTile>
+            </fieldset>
+
+            <Button type="submit" variant="primary" size="lg" fullWidth disabled={submitting}>
+              {submitting ? 'Đang tạo tài khoản...' : 'Tạo tài khoản'}
+            </Button>
+          </form>
+        )}
+
+        {/* UX-06: Single clear, discoverable Coach Invitation Activation entry point */}
+        <div className="rounded-[12px] border border-[#262626] bg-[#090909]/90 px-4 py-3 text-[13px] text-[#B0B0B0] flex flex-wrap items-center justify-between gap-2">
+          <span>Bạn có mã kích hoạt Huấn luyện viên?</span>
+          <Link
+            to="/activate-invite"
+            className="font-medium text-white hover:text-[var(--color-cv-gold)] cv-transition"
+          >
+            Kích hoạt tại đây →
+          </Link>
+        </div>
+      </div>
+    </AuthShell>
   );
 }

@@ -1,35 +1,58 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
+  isAccountSuspendedError,
   loginUser,
   logoutUser,
   refreshSession,
   registerUser,
   resolveFailClosedEligibility,
+  resolveUserRole,
+  type AccountStatus,
   type AgeEligibilitySummary,
   type LoginPayload,
   type RegisterPayload,
+  type UserRole,
   type UserSummary
 } from '../api/authClient';
 
 interface AuthContextValue {
   user: UserSummary | null;
+  role: UserRole | null;
+  accountStatus: AccountStatus | null;
+  mustChangePassword: boolean;
   eligibility: AgeEligibilitySummary;
   accessToken: string | null;
   isRestoring: boolean;
-  login: (payload: LoginPayload) => Promise<void>;
-  register: (payload: RegisterPayload) => Promise<void>;
+  sessionNotice: string | null;
+  clearSessionNotice: () => void;
+  handleSessionRevoked: (message?: string) => void;
+  login: (payload: LoginPayload) => Promise<UserSummary>;
+  register: (payload: RegisterPayload) => Promise<UserSummary>;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children, skipInitialRestore = false }: { children: ReactNode; skipInitialRestore?: boolean }) {
-  const [user, setUser] = useState<UserSummary | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(null);
-  const [isRestoring, setIsRestoring] = useState<boolean>(!skipInitialRestore);
+interface AuthProviderProps {
+  children: ReactNode;
+  skipInitialRestore?: boolean;
+  initialUser?: UserSummary | null;
+  initialAccessToken?: string | null;
+}
+
+export function AuthProvider({
+  children,
+  skipInitialRestore = false,
+  initialUser = null,
+  initialAccessToken = null
+}: AuthProviderProps) {
+  const [user, setUser] = useState<UserSummary | null>(initialUser);
+  const [accessToken, setAccessToken] = useState<string | null>(initialAccessToken);
+  const [isRestoring, setIsRestoring] = useState<boolean>(!skipInitialRestore && !initialUser);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (skipInitialRestore) {
+    if (skipInitialRestore || initialUser) {
       return;
     }
     let active = true;
@@ -39,10 +62,15 @@ export function AuthProvider({ children, skipInitialRestore = false }: { childre
         setAccessToken(res.accessToken);
         setUser(res.user);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (!active) return;
         setAccessToken(null);
         setUser(null);
+        if (isAccountSuspendedError(err)) {
+          setSessionNotice(
+            'Tài khoản của bạn đang bị tạm khóa. Phiên đăng nhập đã được thu hồi tự động.'
+          );
+        }
       })
       .finally(() => {
         if (active) setIsRestoring(false);
@@ -50,18 +78,35 @@ export function AuthProvider({ children, skipInitialRestore = false }: { childre
     return () => {
       active = false;
     };
-  }, [skipInitialRestore]);
+  }, [skipInitialRestore, initialUser]);
 
-  const login = useCallback(async (payload: LoginPayload) => {
+  const clearSessionNotice = useCallback(() => {
+    setSessionNotice(null);
+  }, []);
+
+  const handleSessionRevoked = useCallback((message?: string) => {
+    setAccessToken(null);
+    setUser(null);
+    setSessionNotice(
+      message ??
+        'Phiên đăng nhập không còn hiệu lực hoặc tài khoản đã bị tạm khóa. Vui lòng đăng nhập lại.'
+    );
+  }, []);
+
+  const login = useCallback(async (payload: LoginPayload): Promise<UserSummary> => {
+    setSessionNotice(null);
     const res = await loginUser(payload);
     setAccessToken(res.accessToken);
     setUser(res.user);
+    return res.user;
   }, []);
 
-  const register = useCallback(async (payload: RegisterPayload) => {
+  const register = useCallback(async (payload: RegisterPayload): Promise<UserSummary> => {
+    setSessionNotice(null);
     const res = await registerUser(payload);
     setAccessToken(res.accessToken);
     setUser(res.user);
+    return res.user;
   }, []);
 
   const logout = useCallback(async () => {
@@ -74,9 +119,28 @@ export function AuthProvider({ children, skipInitialRestore = false }: { childre
   }, []);
 
   const eligibility = resolveFailClosedEligibility(user?.eligibility);
+  const role: UserRole | null = user ? resolveUserRole(user) : null;
+  const accountStatus: AccountStatus | null = user ? user.accountStatus : null;
+  const mustChangePassword = Boolean(user?.mustChangePassword);
 
   return (
-    <AuthContext.Provider value={{ user, eligibility, accessToken, isRestoring, login, register, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        role,
+        accountStatus,
+        mustChangePassword,
+        eligibility,
+        accessToken,
+        isRestoring,
+        sessionNotice,
+        clearSessionNotice,
+        handleSessionRevoked,
+        login,
+        register,
+        logout
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
