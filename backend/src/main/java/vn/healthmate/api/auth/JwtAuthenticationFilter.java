@@ -19,9 +19,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtTokenService jwtTokenService;
+    private final UserRepository userRepository;
 
-    public JwtAuthenticationFilter(JwtTokenService jwtTokenService) {
+    public JwtAuthenticationFilter(JwtTokenService jwtTokenService, UserRepository userRepository) {
         this.jwtTokenService = jwtTokenService;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -33,11 +35,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (header != null && header.startsWith(BEARER_PREFIX)) {
             String rawToken = header.substring(BEARER_PREFIX.length()).trim();
-            jwtTokenService.verifyAccessToken(rawToken).ifPresent(principal -> {
-                var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + principal.role()));
-                var auth = new UsernamePasswordAuthenticationToken(principal, null, authorities);
-                SecurityContextHolder.getContext().setAuthentication(auth);
-            });
+            jwtTokenService.verifyAccessToken(rawToken).ifPresent(tokenPrincipal ->
+                userRepository.findById(tokenPrincipal.userId())
+                    .filter(user -> user.getAccountStatus() == AccountStatus.ACTIVE)
+                    .ifPresent(activeUser -> {
+                        String liveRole = activeUser.getRole().name();
+                        CurrentUserPrincipal livePrincipal = new CurrentUserPrincipal(
+                            activeUser.getId(),
+                            activeUser.getEmail(),
+                            liveRole
+                        );
+                        var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + liveRole));
+                        var auth = new UsernamePasswordAuthenticationToken(livePrincipal, null, authorities);
+                        SecurityContextHolder.getContext().setAuthentication(auth);
+                    })
+            );
         }
         filterChain.doFilter(request, response);
     }

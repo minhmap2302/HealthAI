@@ -190,3 +190,27 @@
   "sourceVersionSummary": "USDA_SR_LEGACY_2026 + VN_STD_PORTION_V1"
 }
 ```
+
+---
+
+## 4. Đối chiếu & Đồng bộ Hợp đồng API `UFT-01` (Identity, RBAC & Coach Provisioning — 29/12/2026)
+
+Phần này bổ sung và đối chiếu chính thức hợp đồng đã nghiệm thu cho `HM-UFT-01` (khớp 100% giữa Backend `feat/hm-cr003-backend`, Frontend `feat/hm-cr003-frontend` và bản thảo `openapi-core-demo.yaml`):
+
+### 4.1 Các Endpoint `UFT-01` đã triển khai & xác minh
+- `POST /api/v1/auth/register` (`201 Created`): Tự đăng ký công khai **ép cứng** `role = CLIENT`, `accountStatus = ACTIVE`, kiểm tra `18+` fail-closed và đồng ý cốt lõi; hỗ trợ trường tùy chọn `displayName` (`maxLength: 120`).
+- `POST /api/v1/auth/login` (`200 OK` / `401` / `403`): Từ chối `INVITED` (`403 ACCOUNT_NOT_ACTIVATED`), `SUSPENDED` (`403 ACCOUNT_SUSPENDED`), `DELETED`/`DELETION_PENDING` (`403 ACCOUNT_INACTIVE`); phát hành JWT kèm claim `role` và cookie `HttpOnly` `hm_refresh_token`.
+- `POST /api/v1/auth/refresh` (`200 OK` / `401`) & `POST /api/v1/auth/logout` (`204 No Content`): Xoay vòng nguyên tử, phát hiện tái sử dụng và từ chối tài khoản không còn `ACTIVE`.
+- `GET /api/v1/auth/me` (`200 OK` / `401`): Trả `id, email, displayName, role, accountStatus, mustChangePassword, ageConfirmed18Plus, clientBusinessState, consents, eligibility`; `JwtAuthenticationFilter` xác minh trạng thái `ACTIVE` trực tiếp từ DB theo khóa chính trên mọi yêu cầu.
+- `POST /api/v1/admin/coaches` (`ADMIN`, `201 Created`): Cấp tài khoản Coach ở trạng thái `INVITED`, phát hành mã kích hoạt 256-bit dùng một lần (lưu băm `SHA-256`, TTL 24 giờ).
+- `POST /api/v1/auth/activate-invite` (Public + rate-limit, `200 OK` / `410` / `422`): Kích hoạt tài khoản Coach nguyên tử (`markUsedIfValid`), bắt buộc `nonMedicalScopeAcknowledged = true` và `18+` fail-closed.
+- `GET /api/v1/admin/users` (`ADMIN`, `200 OK`): Danh sách siêu dữ liệu vận hành tài khoản có phân trang & bộ lọc; **tuyệt đối không trả dữ liệu sức khỏe/PII cá nhân**.
+- `PATCH /api/v1/admin/users/{userId}/status` (`ADMIN`, `200 OK` / `409`): Tạm khóa (`SUSPENDED`) hoặc kích hoạt lại (`ACTIVE`); chặn tự khóa (`409 SELF_STATUS_CHANGE_FORBIDDEN`), chặn bỏ qua kích hoạt lời mời (`409 INVALID_STATUS_TRANSITION`), và thu hồi tức thì toàn bộ `refresh_tokens` + lời mời chưa dùng khi tạm khóa.
+
+### 4.2 Đồng bộ 3 khác biệt tài liệu so với bản thảo `openapi-core-demo.yaml` (Documentation-Only)
+
+| # | Hợp đồng | Bản thảo trước (`openapi-core-demo.yaml`) | Hợp đồng `UFT-01` đã nghiệm thu (BE ↔ FE khớp 100%) | Phân loại |
+|---|---|---|---|---|
+| 1 | `ProvisionCoachRequest` / `ProvisionCoachResponse` (`POST /api/v1/admin/coaches`) | Yêu cầu bắt buộc `birthDate` khi Admin cấp Coach; chưa liệt kê `bio`, `email`, `displayName`, `professionalCategory`, `invitationToken`, `activationPath`. | `birthDate` là **tùy chọn** khi Admin cấp Coach (bắt buộc xác minh `18+` fail-closed ở bước kích hoạt; chặn `INVITED → ACTIVE` trực tiếp với `409`); hỗ trợ `bio` tùy chọn (`maxLength: 500`); phản hồi trả đầy đủ `coachUserId, email, displayName, professionalCategory, bio, accountStatus, invitationExpiresAt, oneTimeActivationToken, invitationToken, activationPath`. | Documentation-only |
+| 2 | `ActivateCoachRequest` / `ActivateCoachResponse` (`POST /api/v1/auth/activate-invite`) | Chỉ liệt kê `token`, `password`, `nonMedicalScopeAcknowledged`. | Bổ sung `displayName` (tùy chọn, `maxLength: 120`) và `birthDate` (`date`, kiểm tra `18+` fail-closed qua `AgeEligibilityPolicy`); phản hồi `200 OK` trả `userId, email, displayName, role, accountStatus, professionalCategory, nonMedicalScopeAcknowledged, acknowledgedAt, messageVi`. | Documentation-only |
+| 3 | `GET /api/v1/admin/users` | Chỉ liệt kê tham số truy vấn `role`, `status`. | Hỗ trợ đầy đủ tham số `role`, `status`, `q` (tìm theo tên/email), `page` (mặc định `0`), `size` (mặc định `20`), trả `AdminUserPageResponse { items, page, size, totalElements, totalPages }`. | Documentation-only |

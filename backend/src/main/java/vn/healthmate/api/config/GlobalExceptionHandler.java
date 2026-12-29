@@ -7,9 +7,11 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import vn.healthmate.api.auth.AuthException;
 
 @RestControllerAdvice
@@ -57,6 +59,30 @@ public class GlobalExceptionHandler {
         pd.setProperty("errorCode", "INVALID_PAYLOAD");
         pd.setProperty("requestId", UUID.randomUUID().toString());
         pd.setProperty("messageVi", "Định dạng dữ liệu yêu cầu không hợp lệ.");
+        pd.setProperty("manualFallbackAvailable", false);
+        return pd;
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        pd.setType(URI.create("https://healthmate.vn/errors/validation-error"));
+        pd.setTitle("Validation Error");
+        pd.setProperty("errorCode", "VALIDATION_ERROR");
+        pd.setProperty("requestId", UUID.randomUUID().toString());
+        pd.setProperty("messageVi", "Tham số truy vấn không hợp lệ.");
+        pd.setProperty("manualFallbackAvailable", false);
+        return pd;
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(AccessDeniedException ex) {
+        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
+        pd.setType(URI.create("https://healthmate.vn/errors/forbidden"));
+        pd.setTitle("Forbidden");
+        pd.setProperty("errorCode", "FORBIDDEN");
+        pd.setProperty("requestId", UUID.randomUUID().toString());
+        pd.setProperty("messageVi", "Bạn không có quyền truy cập tài nguyên này.");
         pd.setProperty("manualFallbackAvailable", false);
         return pd;
     }
