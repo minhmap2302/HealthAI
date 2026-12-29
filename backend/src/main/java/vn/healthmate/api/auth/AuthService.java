@@ -106,6 +106,9 @@ public class AuthService {
         UserEntity user = new UserEntity();
         user.setEmail(normalizedEmail);
         user.setPasswordHash(passwordEncoder.encode(req.password()));
+        user.setDisplayName(req.displayName());
+        user.setRole(Role.CLIENT);
+        user.setMustChangePassword(false);
         user.setBirthDate(req.birthDate());
         user.setAgeConfirmed18Plus(true);
         user.setAccountStatus(AccountStatus.ACTIVE);
@@ -138,8 +141,8 @@ public class AuthService {
             now,
             authProperties.getJwt().getRefreshTtlDays()
         );
-        String accessToken = jwtTokenService.issueAccessToken(savedUser.getId(), savedUser.getEmail());
-        log.info("Auth event=REGISTER_SUCCESS userId={}", savedUser.getId());
+        String accessToken = jwtTokenService.issueAccessToken(savedUser.getId(), savedUser.getEmail(), savedUser.getRole());
+        log.info("Auth event=REGISTER_SUCCESS userId={} role={}", savedUser.getId(), savedUser.getRole());
         return new AuthSessionResult(
             new AuthResponse(accessToken, "Bearer", jwtTokenService.getAccessTtlSeconds(), toUserSummary(savedUser, List.of(coreConsent, aiConsent))),
             refresh.rawToken()
@@ -168,9 +171,34 @@ public class AuthService {
             loginRateLimiter.recordFailure(rateKey);
             throw invalidCredentials();
         }
-        if (user.getAccountStatus() != AccountStatus.ACTIVE || !passwordEncoder.matches(req.password(), user.getPasswordHash())) {
+        if (user.getAccountStatus() == AccountStatus.INVITED) {
+            passwordEncoder.matches(req.password(), dummyHash);
+            loginRateLimiter.recordFailure(rateKey);
+            throw new AuthException(
+                HttpStatus.FORBIDDEN,
+                "ACCOUNT_NOT_ACTIVATED",
+                "Tài khoản chưa được kích hoạt. Vui lòng hoàn tất bước kích hoạt qua lời mời."
+            );
+        }
+        if (!passwordEncoder.matches(req.password(), user.getPasswordHash())) {
             loginRateLimiter.recordFailure(rateKey);
             throw invalidCredentials();
+        }
+        if (user.getAccountStatus() == AccountStatus.SUSPENDED) {
+            loginRateLimiter.recordFailure(rateKey);
+            throw new AuthException(
+                HttpStatus.FORBIDDEN,
+                "ACCOUNT_SUSPENDED",
+                "Tài khoản của bạn hiện đang bị tạm khóa. Vui lòng liên hệ quản trị viên."
+            );
+        }
+        if (user.getAccountStatus() != AccountStatus.ACTIVE) {
+            loginRateLimiter.recordFailure(rateKey);
+            throw new AuthException(
+                HttpStatus.FORBIDDEN,
+                "ACCOUNT_INACTIVE",
+                "Tài khoản hiện không khả dụng để đăng nhập."
+            );
         }
 
         loginRateLimiter.recordSuccess(rateKey);
@@ -180,9 +208,9 @@ public class AuthService {
             now,
             authProperties.getJwt().getRefreshTtlDays()
         );
-        String accessToken = jwtTokenService.issueAccessToken(user.getId(), user.getEmail());
+        String accessToken = jwtTokenService.issueAccessToken(user.getId(), user.getEmail(), user.getRole());
         List<ConsentRecordEntity> consents = consentRecordRepository.findByUserIdOrderByRecordedAtAsc(user.getId());
-        log.info("Auth event=LOGIN_SUCCESS userId={}", user.getId());
+        log.info("Auth event=LOGIN_SUCCESS userId={} role={}", user.getId(), user.getRole());
         return new AuthSessionResult(
             new AuthResponse(accessToken, "Bearer", jwtTokenService.getAccessTtlSeconds(), toUserSummary(user, consents)),
             refresh.rawToken()
@@ -229,7 +257,7 @@ public class AuthService {
                 "Tài khoản không khả dụng. Vui lòng đăng nhập lại."
             ));
 
-        String accessToken = jwtTokenService.issueAccessToken(user.getId(), user.getEmail());
+        String accessToken = jwtTokenService.issueAccessToken(user.getId(), user.getEmail(), user.getRole());
         List<ConsentRecordEntity> consents = consentRecordRepository.findByUserIdOrderByRecordedAtAsc(user.getId());
         return new AuthSessionResult(
             new AuthResponse(accessToken, "Bearer", jwtTokenService.getAccessTtlSeconds(), toUserSummary(user, consents)),
@@ -269,11 +297,20 @@ public class AuthService {
         List<ConsentSummary> list = consents.stream()
             .map(c -> new ConsentSummary(c.getPurpose(), c.getPolicyVersion(), c.isGranted(), c.getRecordedAt()))
             .toList();
+        String clientBusinessState = null;
+        if (user.getRole() == Role.CLIENT) {
+            boolean assigned = userRepository.countActiveCoachAssignmentsForClient(user.getId()) > 0;
+            clientBusinessState = assigned ? "CLIENT_ASSIGNED" : "CLIENT_INDEPENDENT";
+        }
         return new UserSummary(
             user.getId(),
             user.getEmail(),
+            user.getDisplayName(),
+            user.getRole(),
             user.getAccountStatus(),
+            user.isMustChangePassword(),
             user.isAgeConfirmed18Plus(),
+            clientBusinessState,
             list,
             ageEligibilityPolicy.evaluate(user)
         );

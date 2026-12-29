@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -28,12 +29,13 @@ import vn.healthmate.api.auth.JwtAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final ObjectMapper objectMapper;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    @Value("${healthmate.cors.allowed-origins:http://127.0.0.1:5173,http://localhost:5173}")
+    @Value("${healthmate.cors.allowed-origins:http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:15174,http://localhost:15174}")
     private String allowedOriginsRaw;
 
     public SecurityConfig(ObjectMapper objectMapper, JwtAuthenticationFilter jwtAuthenticationFilter) {
@@ -76,9 +78,21 @@ public class SecurityConfig {
                     "/api/v1/auth/register",
                     "/api/v1/auth/login",
                     "/api/v1/auth/refresh",
-                    "/api/v1/auth/logout"
+                    "/api/v1/auth/logout",
+                    "/api/v1/auth/activate-invite"
                 ).permitAll()
                 .requestMatchers("/api/v1/ai/assistant/**").denyAll()
+                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/v1/coach/**").hasRole("COACH")
+                .requestMatchers(
+                    "/api/v1/profile", "/api/v1/profile/**",
+                    "/api/v1/diary/**",
+                    "/api/v1/dashboard/**",
+                    "/api/v1/targets/**",
+                    "/api/v1/assignments/**",
+                    "/api/v1/ai/food-scans", "/api/v1/ai/food-scans/**",
+                    "/api/v1/nutrition/**"
+                ).hasRole("CLIENT")
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
@@ -116,7 +130,7 @@ public class SecurityConfig {
             .filter(s -> !s.isEmpty())
             .toList();
         cfg.setAllowedOrigins(origins);
-        cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key"));
         cfg.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

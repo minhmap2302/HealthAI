@@ -32,7 +32,17 @@ public class UserEntity {
     private boolean ageConfirmed18Plus;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "account_status", nullable = false, columnDefinition = "ENUM('ACTIVE','DELETION_PENDING','DELETED')")
+    @Column(name = "role", nullable = false, columnDefinition = "ENUM('ADMIN','COACH','CLIENT')")
+    private Role role = Role.CLIENT;
+
+    @Column(name = "display_name", length = 120)
+    private String displayName;
+
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_status", nullable = false, columnDefinition = "ENUM('ACTIVE','INVITED','SUSPENDED','DELETION_PENDING','DELETED')")
     private AccountStatus accountStatus = AccountStatus.ACTIVE;
 
     @Column(name = "created_at", nullable = false)
@@ -50,6 +60,12 @@ public class UserEntity {
     public void setBirthDate(LocalDate birthDate) { this.birthDate = birthDate; }
     public boolean isAgeConfirmed18Plus() { return ageConfirmed18Plus; }
     public void setAgeConfirmed18Plus(boolean ageConfirmed18Plus) { this.ageConfirmed18Plus = ageConfirmed18Plus; }
+    public Role getRole() { return role; }
+    public void setRole(Role role) { this.role = role; }
+    public String getDisplayName() { return displayName; }
+    public void setDisplayName(String displayName) { this.displayName = displayName; }
+    public boolean isMustChangePassword() { return mustChangePassword; }
+    public void setMustChangePassword(boolean mustChangePassword) { this.mustChangePassword = mustChangePassword; }
     public AccountStatus getAccountStatus() { return accountStatus; }
     public void setAccountStatus(AccountStatus accountStatus) { this.accountStatus = accountStatus; }
     public Instant getCreatedAt() { return createdAt; }

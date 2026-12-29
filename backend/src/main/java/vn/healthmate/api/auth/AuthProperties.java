@@ -8,10 +8,14 @@ public class AuthProperties {
     private final Jwt jwt = new Jwt();
     private final Cookie cookie = new Cookie();
     private final RateLimit rateLimit = new RateLimit();
+    private final AdminBootstrap adminBootstrap = new AdminBootstrap();
+    private final Invitation invitation = new Invitation();
 
     public Jwt getJwt() { return jwt; }
     public Cookie getCookie() { return cookie; }
     public RateLimit getRateLimit() { return rateLimit; }
+    public AdminBootstrap getAdminBootstrap() { return adminBootstrap; }
+    public Invitation getInvitation() { return invitation; }
 
     public static class Jwt {
         private String secret = "";
@@ -56,5 +60,31 @@ public class AuthProperties {
         public void setMaxFailedAttempts(int maxFailedAttempts) { this.maxFailedAttempts = maxFailedAttempts; }
         public long getWindowSeconds() { return windowSeconds; }
         public void setWindowSeconds(long windowSeconds) { this.windowSeconds = windowSeconds; }
+    }
+
+    public static class AdminBootstrap {
+        private String email = "";
+        private String password = "";
+        private String passwordHash = "";
+        private String displayName = "System Administrator";
+        private String birthDate = "1990-01-01";
+
+        public String getEmail() { return email; }
+        public void setEmail(String email) { this.email = email; }
+        public String getPassword() { return password; }
+        public void setPassword(String password) { this.password = password; }
+        public String getPasswordHash() { return passwordHash; }
+        public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+        public String getDisplayName() { return displayName; }
+        public void setDisplayName(String displayName) { this.displayName = displayName; }
+        public String getBirthDate() { return birthDate; }
+        public void setBirthDate(String birthDate) { this.birthDate = birthDate; }
+    }
+
+    public static class Invitation {
+        private long ttlHours = 24;
+
+        public long getTtlHours() { return ttlHours; }
+        public void setTtlHours(long ttlHours) { this.ttlHours = ttlHours; }
     }
 }
