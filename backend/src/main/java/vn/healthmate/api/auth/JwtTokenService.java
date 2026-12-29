@@ -42,7 +42,7 @@ public class JwtTokenService {
         this.objectMapper = objectMapper;
     }
 
-    public String issueAccessToken(Long userId, String email) {
+    public String issueAccessToken(Long userId, String email, Role role) {
         Instant now = clock.instant();
         Instant exp = now.plusSeconds(accessTtlSeconds);
         Map<String, Object> claims = new LinkedHashMap<>();
@@ -50,7 +50,7 @@ public class JwtTokenService {
         claims.put("aud", audience);
         claims.put("sub", String.valueOf(userId));
         claims.put("email", email);
-        claims.put("role", "USER_ADULT_18_PLUS");
+        claims.put("role", role.name());
         claims.put("typ", "access");
         claims.put("jti", UUID.randomUUID().toString());
         claims.put("iat", now.getEpochSecond());

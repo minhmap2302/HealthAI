@@ -23,6 +23,9 @@ public final class AuthDtos {
         @Size(min = 8, max = 128, message = "Mật khẩu phải từ 8 đến 128 ký tự.")
         String password,
 
+        @Size(max = 120, message = "Tên hiển thị tối đa 120 ký tự.")
+        String displayName,
+
         @NotNull(message = "Ngày sinh không được để trống.")
         LocalDate birthDate,
 
@@ -39,6 +42,7 @@ public final class AuthDtos {
     ) {
         public RegisterRequest {
             email = email == null ? null : email.trim();
+            displayName = (displayName == null || displayName.isBlank()) ? null : displayName.trim();
         }
     }
 
@@ -66,8 +70,12 @@ public final class AuthDtos {
     public record UserSummary(
         Long id,
         String email,
+        String displayName,
+        Role role,
         AccountStatus accountStatus,
+        boolean mustChangePassword,
         boolean ageConfirmed18Plus,
+        String clientBusinessState,
         List<ConsentSummary> consents,
         AgeEligibilitySummary eligibility
     ) {}

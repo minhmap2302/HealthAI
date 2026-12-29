@@ -22,8 +22,11 @@ public class ConsentRecordEntity {
     private Long userId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "purpose", nullable = false, columnDefinition = "ENUM('CORE_SERVICE','AI_VISION','AI_ASSISTANT')")
+    @Column(name = "purpose", nullable = false, columnDefinition = "ENUM('CORE_SERVICE','AI_VISION','AI_ASSISTANT','COACH_DATA_SHARING')")
     private ConsentPurpose purpose;
+
+    @Column(name = "assignment_id")
+    private Long assignmentId;
 
     @Column(name = "policy_version", nullable = false, length = 32)
     private String policyVersion;
@@ -42,6 +45,8 @@ public class ConsentRecordEntity {
     public void setUserId(Long userId) { this.userId = userId; }
     public ConsentPurpose getPurpose() { return purpose; }
     public void setPurpose(ConsentPurpose purpose) { this.purpose = purpose; }
+    public Long getAssignmentId() { return assignmentId; }
+    public void setAssignmentId(Long assignmentId) { this.assignmentId = assignmentId; }
     public String getPolicyVersion() { return policyVersion; }
     public void setPolicyVersion(String policyVersion) { this.policyVersion = policyVersion; }
     public boolean isGranted() { return granted; }

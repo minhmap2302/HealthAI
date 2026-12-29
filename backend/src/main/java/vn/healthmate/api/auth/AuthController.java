@@ -38,7 +38,7 @@ public class AuthController {
     public AuthController(
         AuthService authService,
         AuthProperties authProperties,
-        @Value("${healthmate.cors.allowed-origins:http://127.0.0.1:5173,http://localhost:5173}") String allowedOriginsRaw
+        @Value("${healthmate.cors.allowed-origins:http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:15174,http://localhost:15174}") String allowedOriginsRaw
     ) {
         this.authService = authService;
         this.authProperties = authProperties;
