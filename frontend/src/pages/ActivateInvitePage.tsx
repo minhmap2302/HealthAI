@@ -3,6 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { activateCoachInvite, ApiProblemError } from '../api/authClient';
 import { AuthShell, type AuthValueCard } from '../components/AuthShell';
 import {
+  CaloVietDatePicker,
+  getMaxAdultBirthDateIso
+} from '../components/ui/CaloVietDatePicker';
+import {
   Badge,
   Button,
   CheckboxTile,
@@ -225,16 +229,15 @@ export function ActivateInvitePage() {
                 label="Ngày sinh (đủ 18 tuổi)"
                 error={fieldErrors.birthDate}
               >
-                <TextInput
+                <CaloVietDatePicker
                   id="invite-birthdate"
                   name="coachBirthDate"
-                  type="date"
                   disabled={submitting}
                   value={birthDate}
-                  onChange={(e) => setBirthDate(e.target.value)}
+                  onChange={setBirthDate}
+                  maxDate={getMaxAdultBirthDateIso()}
                   hasError={Boolean(fieldErrors.birthDate)}
-                  aria-describedby={fieldErrors.birthDate ? 'invite-birthdate-error' : undefined}
-                  className="cv-tabular"
+                  ariaDescribedBy={fieldErrors.birthDate ? 'invite-birthdate-error' : undefined}
                 />
               </FormField>
             </div>

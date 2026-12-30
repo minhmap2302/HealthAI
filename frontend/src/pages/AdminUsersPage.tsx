@@ -29,17 +29,46 @@ import {
   StateBanner
 } from '../components/ui/Primitives';
 
+const VN_TIMEZONE = 'Asia/Ho_Chi_Minh';
+
 function formatDateVi(iso?: string | null): string {
   if (!iso) return '—';
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso;
   return parsed.toLocaleString('vi-VN', {
+    timeZone: VN_TIMEZONE,
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
+    hour12: false
   });
+}
+
+function formatDateTimeSecondsVn(dateOrIso?: Date | string | null): string {
+  if (!dateOrIso) return '—';
+  const parsed = dateOrIso instanceof Date ? dateOrIso : new Date(dateOrIso);
+  if (Number.isNaN(parsed.getTime())) return typeof dateOrIso === 'string' ? dateOrIso : '—';
+  return parsed.toLocaleString('vi-VN', {
+    timeZone: VN_TIMEZONE,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  });
+}
+
+function formatRemainingCountdownVi(remainingMs: number): string {
+  const clampedSec = Math.max(0, Math.floor(remainingMs / 1000));
+  const hours = Math.floor(clampedSec / 3600);
+  const minutes = Math.floor((clampedSec % 3600) / 60);
+  const seconds = clampedSec % 60;
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  return `${pad2(hours)} giờ ${pad2(minutes)} phút ${pad2(seconds)} giây`;
 }
 
 /**
@@ -77,6 +106,7 @@ export function AdminUsersPage() {
   const [provisionFieldErrors, setProvisionFieldErrors] = useState<Record<string, string>>({});
   const [provisionResult, setProvisionResult] = useState<ProvisionCoachResponse | null>(null);
   const [copiedTarget, setCopiedTarget] = useState<'link' | 'token' | null>(null);
+  const [inviteClockNowMs, setInviteClockNowMs] = useState<number>(() => Date.now());
 
   // Suspend / Reactivate Modal state
   const [statusTarget, setStatusTarget] = useState<AdminUserItem | null>(null);
@@ -126,6 +156,20 @@ export function AdminUsersPage() {
   useEffect(() => {
     void loadUsers();
   }, [loadUsers]);
+
+  // BUG-003: Live 1s countdown & Vietnam local clock for Coach invitation modal (strictly cleaned up)
+  useEffect(() => {
+    if (!provisionOpen || !provisionResult) {
+      return;
+    }
+    setInviteClockNowMs(Date.now());
+    const timer = window.setInterval(() => {
+      setInviteClockNowMs(Date.now());
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [provisionOpen, provisionResult]);
 
   const visibleUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -281,6 +325,15 @@ export function AdminUsersPage() {
   const activationFullUrl = provisionResult
     ? `${typeof window !== 'undefined' ? window.location.origin : ''}${provisionResult.activationPath}`
     : '';
+
+  const invitationExpiresAtMs = provisionResult?.invitationExpiresAt
+    ? Date.parse(provisionResult.invitationExpiresAt)
+    : Number.NaN;
+  const invitationRemainingMs = Number.isFinite(invitationExpiresAtMs)
+    ? Math.max(0, invitationExpiresAtMs - inviteClockNowMs)
+    : null;
+  const isInvitationExpired =
+    invitationRemainingMs !== null && invitationRemainingMs <= 0;
 
   const pageScopeLabel = totalPages > 1 ? `Trang ${page + 1}` : 'Trang này';
 
@@ -591,6 +644,68 @@ export function AdminUsersPage() {
               message="Mã kích hoạt gốc không được lưu lại trên hệ thống. Hãy sao chép đường dẫn hoặc mã kích hoạt bên dưới và gửi qua kênh an toàn cho Huấn luyện viên trước khi đóng cửa sổ này."
             />
 
+            {isInvitationExpired && (
+              <StateBanner
+                kind="error"
+                title="Lời mời kích hoạt đã hết hạn"
+                message="Đường dẫn và mã kích hoạt này đã quá thời hạn hiệu lực do máy chủ cấp. Các thao tác sao chép đã bị vô hiệu hóa — vui lòng khởi tạo lời mời mới."
+              />
+            )}
+
+            {/* BUG-003: Authoritative server expiration + Vietnam timezone clock + live countdown */}
+            <div
+              data-testid="invitation-time-panel"
+              className="rounded-[12px] border border-[#303030] bg-[#0B0B0B] p-4 text-[13px] space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[12px] font-medium text-[#D4D4D4]">
+                  Thời hạn hiệu lực (Múi giờ Việt Nam · GMT+7)
+                </span>
+                {isInvitationExpired ? (
+                  <Badge tone="error">Đã hết hạn</Badge>
+                ) : (
+                  <Badge tone="warning">Đang hiệu lực</Badge>
+                )}
+              </div>
+
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[12px]">
+                <div className="rounded-[10px] border border-[#242424] bg-[#111111] p-2.5">
+                  <dt className="text-[#9E9E9E]">Giờ hiện tại (Việt Nam)</dt>
+                  <dd className="mt-0.5 font-medium text-white cv-tabular">
+                    {formatDateTimeSecondsVn(new Date(inviteClockNowMs))}
+                  </dd>
+                </div>
+                <div className="rounded-[10px] border border-[#242424] bg-[#111111] p-2.5">
+                  <dt className="text-[#9E9E9E]">Hết hạn thực tế (theo máy chủ)</dt>
+                  <dd className="mt-0.5 font-medium text-white cv-tabular">
+                    {provisionResult.invitationExpiresAt
+                      ? formatDateTimeSecondsVn(provisionResult.invitationExpiresAt)
+                      : '—'}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="rounded-[10px] border border-[#292929] bg-[#141414] px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[12px] text-[#B0B0B0]">Thời gian còn lại</span>
+                <span
+                  data-testid="invitation-countdown"
+                  className={`text-[13px] font-semibold cv-tabular ${
+                    isInvitationExpired ? 'text-[#FCA5A5]' : 'text-[#FCD34D]'
+                  }`}
+                >
+                  {invitationRemainingMs === null
+                    ? '—'
+                    : isInvitationExpired
+                      ? '00 giờ 00 phút 00 giây (Đã hết hạn)'
+                      : formatRemainingCountdownVi(invitationRemainingMs)}
+                </span>
+              </div>
+
+              <p className="text-[11.5px] text-[#8E8E8E] leading-relaxed">
+                Mốc hết hạn được lấy trực tiếp từ máy chủ và không tự gia hạn theo đồng hồ trình duyệt.
+              </p>
+            </div>
+
             <div className="space-y-3 rounded-[12px] border border-[#303030] bg-[#0D0D0D] p-4 text-[13px]">
               <div className="space-y-1">
                 <p className="text-[12px] text-[#A3A3A3]">Đường dẫn kích hoạt một lần</p>
@@ -598,13 +713,15 @@ export function AdminUsersPage() {
                   <input
                     type="text"
                     readOnly
+                    disabled={isInvitationExpired}
                     aria-label="Đường dẫn kích hoạt"
                     value={activationFullUrl}
-                    className="w-full rounded-[8px] border border-[#383838] bg-[#050505] px-3 py-2 text-[12px] text-white font-mono"
+                    className="w-full rounded-[8px] border border-[#383838] bg-[#050505] px-3 py-2 text-[12px] text-white font-mono disabled:opacity-45"
                   />
                   <Button
                     variant="primary"
                     size="sm"
+                    disabled={isInvitationExpired}
                     onClick={() => void handleCopyText(activationFullUrl, 'link')}
                   >
                     {copiedTarget === 'link' ? 'Đã sao chép' : 'Sao chép link'}
@@ -618,13 +735,15 @@ export function AdminUsersPage() {
                   <input
                     type="text"
                     readOnly
+                    disabled={isInvitationExpired}
                     aria-label="Mã kích hoạt"
                     value={provisionResult.oneTimeActivationToken}
-                    className="w-full rounded-[8px] border border-[#383838] bg-[#050505] px-3 py-2 text-[12px] text-white font-mono"
+                    className="w-full rounded-[8px] border border-[#383838] bg-[#050505] px-3 py-2 text-[12px] text-white font-mono disabled:opacity-45"
                   />
                   <Button
                     variant="secondary"
                     size="sm"
+                    disabled={isInvitationExpired}
                     onClick={() =>
                       void handleCopyText(provisionResult.oneTimeActivationToken, 'token')
                     }
@@ -633,12 +752,6 @@ export function AdminUsersPage() {
                   </Button>
                 </div>
               </div>
-
-              {provisionResult.invitationExpiresAt && (
-                <p className="text-[12px] text-[#A3A3A3] cv-tabular">
-                  Hết hạn vào: <strong className="text-white">{formatDateVi(provisionResult.invitationExpiresAt)}</strong>
-                </p>
-              )}
             </div>
 
             <div className="flex justify-end">
