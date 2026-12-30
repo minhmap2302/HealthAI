@@ -8,6 +8,10 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { AuthShell, type AuthValueCard } from '../components/AuthShell';
 import {
+  CaloVietDatePicker,
+  getMaxAdultBirthDateIso
+} from '../components/ui/CaloVietDatePicker';
+import {
   Badge,
   Button,
   CheckboxTile,
@@ -426,16 +430,15 @@ export function AuthPage({ initialMode }: AuthPageProps) {
                 label="Ngày sinh (đủ 18 tuổi)"
                 error={fieldErrors.birthDate}
               >
-                <TextInput
+                <CaloVietDatePicker
                   id="register-birthdate"
                   name="birthDate"
-                  type="date"
                   disabled={submitting}
                   value={birthDate}
-                  onChange={(e) => setBirthDate(e.target.value)}
+                  onChange={setBirthDate}
+                  maxDate={getMaxAdultBirthDateIso()}
                   hasError={Boolean(fieldErrors.birthDate)}
-                  aria-describedby={fieldErrors.birthDate ? 'register-birthdate-error' : undefined}
-                  className="cv-tabular"
+                  ariaDescribedBy={fieldErrors.birthDate ? 'register-birthdate-error' : undefined}
                 />
               </FormField>
             </div>

@@ -3,6 +3,7 @@ import { AuthProvider } from './auth/AuthContext';
 import { LayoutShell } from './components/LayoutShell';
 import { RoleGuard } from './components/RoleGuard';
 import { ActivateInvitePage } from './pages/ActivateInvitePage';
+import { AdminAssignmentsPage } from './pages/AdminAssignmentsPage';
 import { AdminUpcomingSection, AdminUsersPage } from './pages/AdminUsersPage';
 import { AuthPage } from './pages/AuthPage';
 import {
@@ -43,10 +44,7 @@ export function AppRoutes() {
         element={
           <RoleGuard allowedRoles={['ADMIN']}>
             <LayoutShell roleVariant="admin">
-              <AdminUpcomingSection
-                title="Phân công Huấn luyện viên – Khách hàng"
-                description="Đề xuất và theo dõi phân công đồng hành theo nguyên tắc tối đa một Huấn luyện viên hoạt động cho mỗi Khách hàng."
-              />
+              <AdminAssignmentsPage />
             </LayoutShell>
           </RoleGuard>
         }

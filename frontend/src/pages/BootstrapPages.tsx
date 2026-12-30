@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  fetchClientAssignments,
+  type ClientAssignmentsResponse
+} from '../api/assignmentClient';
 import { fetchBackendHealth, type HealthStatusResponse } from '../api/healthClient';
 import { useOptionalAuth } from '../auth/AuthContext';
+import { ClientCoachConnectionSection } from '../components/ClientCoachConnectionSection';
 import {
   Badge,
   BentoPanel,
@@ -24,6 +29,7 @@ export function DashboardPlaceholder() {
   const auth = useOptionalAuth();
   const [health, setHealth] = useState<HealthStatusResponse | null>(null);
   const [healthError, setHealthError] = useState<boolean>(false);
+  const [assignmentSummary, setAssignmentSummary] = useState<ClientAssignmentsResponse | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -42,9 +48,34 @@ export function DashboardPlaceholder() {
     };
   }, []);
 
+  useEffect(() => {
+    const token = auth?.accessToken;
+    if (!token || auth?.role !== 'CLIENT') {
+      return;
+    }
+    let active = true;
+    fetchClientAssignments(token)
+      .then((res) => {
+        if (!active) return;
+        setAssignmentSummary(res);
+      })
+      .catch(() => {
+        // Fallback silently to user.clientBusinessState without disrupting dashboard
+      });
+    return () => {
+      active = false;
+    };
+  }, [auth?.accessToken, auth?.role]);
+
   const isLegacyUnwrappedMount = auth === null;
   const isAdult = auth?.eligibility.ageBand === 'ADULT_18_PLUS' || auth?.user?.ageConfirmed18Plus;
-  const isAssignedCoach = auth?.user?.clientBusinessState === 'CLIENT_ASSIGNED';
+  const pendingCount = assignmentSummary?.pendingAssignments.length ?? 0;
+  const isAssignedCoach =
+    assignmentSummary !== null
+      ? assignmentSummary.clientBusinessState === 'CLIENT_ASSIGNED' &&
+        assignmentSummary.activeAssignment !== null
+      : auth?.user?.clientBusinessState === 'CLIENT_ASSIGNED';
+  const consentGranted = Boolean(assignmentSummary?.activeAssignment?.dataSharingConsentGranted);
 
   return (
     <div className="space-y-6">
@@ -170,19 +201,42 @@ export function DashboardPlaceholder() {
         <BentoPanel variant="base" interactive className="lg:col-span-4 p-5 sm:p-6">
           <div className="flex flex-col justify-between h-full space-y-4">
             <div className="space-y-2.5">
-              <Badge tone="success">
-                {isAssignedCoach ? 'Đang có Huấn luyện viên' : 'Độc lập hoàn toàn'}
-              </Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={pendingCount > 0 ? 'warning' : 'success'}>
+                  {pendingCount > 0
+                    ? `${pendingCount} đề xuất chờ xác nhận`
+                    : isAssignedCoach
+                      ? 'Đang có Huấn luyện viên'
+                      : 'Độc lập hoàn toàn'}
+                </Badge>
+                {isAssignedCoach && assignmentSummary?.activeAssignment && (
+                  <Badge tone={consentGranted ? 'success' : 'neutral'}>
+                    {consentGranted ? 'Đang chia sẻ dữ liệu' : 'Chưa bật chia sẻ'}
+                  </Badge>
+                )}
+              </div>
               <h3 className="text-[16px] font-semibold text-white">Kết nối Huấn luyện viên</h3>
               <p className="text-[13px] text-[#B0B0B0] leading-relaxed">
-                {isAssignedCoach
-                  ? 'Bạn đang đồng hành cùng Huấn luyện viên và có toàn quyền rút quyền chia sẻ dữ liệu bất kỳ lúc nào.'
-                  : 'Bạn đang sử dụng ở chế độ Độc lập. Việc chia sẻ dữ liệu với Huấn luyện viên chỉ diễn ra khi bạn chủ động đồng ý.'}
+                {pendingCount > 0
+                  ? `Bạn có ${pendingCount} đề xuất phân công Huấn luyện viên đang chờ xem xét. Bạn toàn quyền chấp nhận hoặc từ chối.`
+                  : isAssignedCoach
+                    ? consentGranted
+                      ? 'Bạn đang đồng hành cùng Huấn luyện viên và có toàn quyền thu hồi chia sẻ dữ liệu bất kỳ lúc nào.'
+                      : 'Bạn đang đồng hành cùng Huấn luyện viên. Quyền chia sẻ dữ liệu hiện đang tắt và chỉ bật khi bạn chủ động đồng ý.'
+                    : 'Bạn đang sử dụng ở chế độ Độc lập. Việc chia sẻ dữ liệu với Huấn luyện viên chỉ diễn ra khi bạn chủ động đồng ý.'}
               </p>
             </div>
-            <p className="text-[12px] text-[#9E9E9E]">
-              CaloViet không chẩn đoán bệnh hay thay thế bác sĩ.
-            </p>
+            <div className="space-y-2">
+              <Link
+                to="/profile"
+                className="text-[13px] font-medium text-white hover:text-[var(--color-cv-gold)] inline-flex items-center gap-1 cv-transition"
+              >
+                Quản lý kết nối &amp; chia sẻ dữ liệu →
+              </Link>
+              <p className="text-[12px] text-[#9E9E9E]">
+                CaloViet không chẩn đoán bệnh hay thay thế bác sĩ.
+              </p>
+            </div>
           </div>
         </BentoPanel>
 
@@ -324,9 +378,11 @@ export function ProfilePlaceholder() {
         </BentoPanel>
       )}
 
+      <ClientCoachConnectionSection />
+
       <EmptyState
-        title="Hồ sơ chỉ số cơ thể & Quản lý đồng ý chi tiết đang hoàn thiện"
-        description="Sắp hỗ trợ thiết lập chiều cao, cân nặng, mức vận động, ước tính chỉ số dinh dưỡng phi lâm sàng cùng tùy chọn quản lý đồng ý và xuất/xóa dữ liệu cá nhân."
+        title="Hồ sơ chỉ số cơ thể & mục tiêu dinh dưỡng đang hoàn thiện"
+        description="Thiết lập chiều cao, cân nặng, mức vận động, ước tính chỉ số dinh dưỡng phi lâm sàng cùng xuất/xóa dữ liệu cá nhân sẽ mở trong giai đoạn tiếp theo."
       />
     </div>
   );

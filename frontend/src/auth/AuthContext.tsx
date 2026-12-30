@@ -1,12 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
+  fetchCurrentUser,
   isAccountSuspendedError,
+  isSessionRevokedError,
   loginUser,
   logoutUser,
   refreshSession,
   registerUser,
   resolveFailClosedEligibility,
   resolveUserRole,
+  ApiProblemError,
   type AccountStatus,
   type AgeEligibilitySummary,
   type LoginPayload,
@@ -26,6 +29,7 @@ interface AuthContextValue {
   sessionNotice: string | null;
   clearSessionNotice: () => void;
   handleSessionRevoked: (message?: string) => void;
+  refreshCurrentUser: () => Promise<UserSummary | null>;
   login: (payload: LoginPayload) => Promise<UserSummary>;
   register: (payload: RegisterPayload) => Promise<UserSummary>;
   logout: () => Promise<void>;
@@ -93,6 +97,22 @@ export function AuthProvider({
     );
   }, []);
 
+  const refreshCurrentUser = useCallback(async (): Promise<UserSummary | null> => {
+    if (!accessToken) return null;
+    try {
+      const freshUser = await fetchCurrentUser(accessToken);
+      setUser(freshUser);
+      return freshUser;
+    } catch (err) {
+      if (isSessionRevokedError(err)) {
+        handleSessionRevoked(
+          err instanceof ApiProblemError ? err.messageVi : undefined
+        );
+      }
+      return null;
+    }
+  }, [accessToken, handleSessionRevoked]);
+
   const login = useCallback(async (payload: LoginPayload): Promise<UserSummary> => {
     setSessionNotice(null);
     const res = await loginUser(payload);
@@ -136,6 +156,7 @@ export function AuthProvider({
         sessionNotice,
         clearSessionNotice,
         handleSessionRevoked,
+        refreshCurrentUser,
         login,
         register,
         logout
