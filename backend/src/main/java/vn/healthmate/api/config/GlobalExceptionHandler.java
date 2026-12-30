@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -83,6 +84,32 @@ public class GlobalExceptionHandler {
         pd.setProperty("errorCode", "FORBIDDEN");
         pd.setProperty("requestId", UUID.randomUUID().toString());
         pd.setProperty("messageVi", "Bạn không có quyền truy cập tài nguyên này.");
+        pd.setProperty("manualFallbackAvailable", false);
+        return pd;
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        String msg = ex.getMostSpecificCause() != null ? ex.getMostSpecificCause().getMessage() : "";
+        if (msg != null && (msg.contains("uk_one_active_coach_per_client") || msg.contains("active_client_id"))) {
+            ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+            pd.setType(URI.create("https://healthmate.vn/errors/active-coach-already-exists"));
+            pd.setTitle("Conflict");
+            pd.setProperty("errorCode", "ACTIVE_COACH_ALREADY_EXISTS");
+            pd.setProperty("requestId", UUID.randomUUID().toString());
+            pd.setProperty(
+                "messageVi",
+                "Khách hàng hiện đã có Huấn luyện viên đang đồng hành. Vui lòng kết thúc phân công hiện tại trước khi đề xuất hoặc chấp nhận phân công mới."
+            );
+            pd.setProperty("manualFallbackAvailable", false);
+            return pd;
+        }
+        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        pd.setType(URI.create("https://healthmate.vn/errors/data-integrity-conflict"));
+        pd.setTitle("Conflict");
+        pd.setProperty("errorCode", "DATA_INTEGRITY_CONFLICT");
+        pd.setProperty("requestId", UUID.randomUUID().toString());
+        pd.setProperty("messageVi", "Yêu cầu xung đột với dữ liệu hiện tại. Vui lòng tải lại và thử lại.");
         pd.setProperty("manualFallbackAvailable", false);
         return pd;
     }
