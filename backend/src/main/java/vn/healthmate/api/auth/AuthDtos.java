@@ -38,11 +38,15 @@ public final class AuthDtos {
         Boolean aiVisionConsentGranted,
 
         @Size(max = 32, message = "Phiên bản chính sách tối đa 32 ký tự.")
-        String policyVersion
+        String policyVersion,
+
+        @Size(max = 256, message = "Mã giới thiệu tối đa 256 ký tự.")
+        String referralToken
     ) {
         public RegisterRequest {
             email = email == null ? null : email.trim();
             displayName = (displayName == null || displayName.isBlank()) ? null : displayName.trim();
+            referralToken = (referralToken == null || referralToken.isBlank()) ? null : referralToken.trim();
         }
     }
 
@@ -84,6 +88,16 @@ public final class AuthDtos {
         String accessToken,
         String tokenType,
         long expiresInSeconds,
-        UserSummary user
-    ) {}
+        UserSummary user,
+        Long proposedAssignmentId
+    ) {
+        public AuthResponse(
+            String accessToken,
+            String tokenType,
+            long expiresInSeconds,
+            UserSummary user
+        ) {
+            this(accessToken, tokenType, expiresInSeconds, user, null);
+        }
+    }
 }

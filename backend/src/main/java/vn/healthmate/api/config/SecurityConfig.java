@@ -35,7 +35,7 @@ public class SecurityConfig {
     private final ObjectMapper objectMapper;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    @Value("${healthmate.cors.allowed-origins:http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:15174,http://localhost:15174,http://127.0.0.1:15175,http://localhost:15175}")
+    @Value("${healthmate.cors.allowed-origins:http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:15174,http://localhost:15174,http://127.0.0.1:15175,http://localhost:15175,http://127.0.0.1:15177,http://localhost:15177}")
     private String allowedOriginsRaw;
 
     public SecurityConfig(ObjectMapper objectMapper, JwtAuthenticationFilter jwtAuthenticationFilter) {
@@ -72,14 +72,15 @@ public class SecurityConfig {
                 ))
             )
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.GET, "/api/v1/health", "/actuator/health", "/actuator/health/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/health", "/actuator/health", "/actuator/health/**", "/api/v1/referrals/validate").permitAll()
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/v1/auth/register",
                     "/api/v1/auth/login",
                     "/api/v1/auth/refresh",
                     "/api/v1/auth/logout",
-                    "/api/v1/auth/activate-invite"
+                    "/api/v1/auth/activate-invite",
+                    "/api/v1/coach-applications"
                 ).permitAll()
                 .requestMatchers("/api/v1/ai/assistant/**").denyAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
@@ -91,6 +92,8 @@ public class SecurityConfig {
                     "/api/v1/targets/**",
                     "/api/v1/assignments/**",
                     "/api/v1/privacy/consents", "/api/v1/privacy/consents/**",
+                    "/api/v1/referrals/redeem",
+                    "/api/v1/coach-applications/upgrade",
                     "/api/v1/ai/food-scans", "/api/v1/ai/food-scans/**",
                     "/api/v1/nutrition/**"
                 ).hasRole("CLIENT")

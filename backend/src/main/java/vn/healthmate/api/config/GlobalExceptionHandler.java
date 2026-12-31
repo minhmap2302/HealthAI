@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -84,6 +85,18 @@ public class GlobalExceptionHandler {
         pd.setProperty("errorCode", "FORBIDDEN");
         pd.setProperty("requestId", UUID.randomUUID().toString());
         pd.setProperty("messageVi", "Bạn không có quyền truy cập tài nguyên này.");
+        pd.setProperty("manualFallbackAvailable", false);
+        return pd;
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ProblemDetail handleOptimisticLock(ObjectOptimisticLockingFailureException ex) {
+        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        pd.setType(URI.create("https://healthmate.vn/errors/application-already-reviewed"));
+        pd.setTitle("Conflict");
+        pd.setProperty("errorCode", "APPLICATION_ALREADY_REVIEWED");
+        pd.setProperty("requestId", UUID.randomUUID().toString());
+        pd.setProperty("messageVi", "Bản ghi đã được xử lý bởi thao tác đồng thời khác. Vui lòng tải lại.");
         pd.setProperty("manualFallbackAvailable", false);
         return pd;
     }
