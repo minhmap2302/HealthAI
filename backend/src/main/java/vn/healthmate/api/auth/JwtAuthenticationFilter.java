@@ -38,6 +38,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             jwtTokenService.verifyAccessToken(rawToken).ifPresent(tokenPrincipal ->
                 userRepository.findById(tokenPrincipal.userId())
                     .filter(user -> user.getAccountStatus() == AccountStatus.ACTIVE)
+                    .filter(user -> user.getRole().name().equals(tokenPrincipal.role()))
                     .ifPresent(activeUser -> {
                         String liveRole = activeUser.getRole().name();
                         CurrentUserPrincipal livePrincipal = new CurrentUserPrincipal(
