@@ -6,6 +6,7 @@ import {
 } from '../api/assignmentClient';
 import { fetchBackendHealth, type HealthStatusResponse } from '../api/healthClient';
 import { useOptionalAuth } from '../auth/AuthContext';
+import { ClientApplicationStatusCard } from '../components/ClientApplicationStatusCard';
 import { ClientCoachConnectionSection } from '../components/ClientCoachConnectionSection';
 import {
   Badge,
@@ -255,6 +256,8 @@ export function DashboardPlaceholder() {
           </div>
         </BentoPanel>
       </div>
+
+      <ClientApplicationStatusCard compact />
     </div>
   );
 }
@@ -379,6 +382,8 @@ export function ProfilePlaceholder() {
       )}
 
       <ClientCoachConnectionSection />
+
+      <ClientApplicationStatusCard />
 
       <EmptyState
         title="Hồ sơ chỉ số cơ thể & mục tiêu dinh dưỡng đang hoàn thiện"

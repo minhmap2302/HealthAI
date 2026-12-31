@@ -17,6 +17,7 @@ import {
   type ConsentRecordItem
 } from '../api/assignmentClient';
 import { ApiProblemError, isSessionRevokedError } from '../api/authClient';
+import { redeemReferralToken } from '../api/referralClient';
 import { useOptionalAuth } from '../auth/AuthContext';
 import {
   Badge,
@@ -87,6 +88,11 @@ export function ClientCoachConnectionSection() {
   // Revoke consent confirmation modal
   const [revokeModalOpen, setRevokeModalOpen] = useState(false);
   const [revokeError, setRevokeError] = useState<string | null>(null);
+
+  // HM-CR-004: Existing Client referral code redemption (creates PROPOSED only)
+  const [referralCodeInput, setReferralCodeInput] = useState('');
+  const [redeemingReferral, setRedeemingReferral] = useState(false);
+  const [referralRedeemError, setReferralRedeemError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     if (!accessToken) {
@@ -270,6 +276,37 @@ export function ClientCoachConnectionSection() {
     setEndTarget(active);
     setEndReason('');
     setEndError(null);
+  }
+
+  async function handleRedeemReferralCode() {
+    const trimmed = referralCodeInput.trim();
+    if (!accessToken || !trimmed || redeemingReferral) return;
+    setRedeemingReferral(true);
+    setReferralRedeemError(null);
+    setFeedback(null);
+    try {
+      const res = await redeemReferralToken(accessToken, trimmed);
+      setReferralCodeInput('');
+      setFeedback({
+        tone: 'success',
+        message:
+          res.messageVi ||
+          'Đã áp dụng mã giới thiệu và tạo đề xuất kết nối mới. Hãy xác nhận chấp nhận phân công và tự quyết định quyền chia sẻ dữ liệu bên dưới.'
+      });
+      await loadData();
+    } catch (err) {
+      if (isSessionRevokedError(err)) {
+        handleSessionRevoked?.(err instanceof ApiProblemError ? err.messageVi : undefined);
+        return;
+      }
+      setReferralRedeemError(
+        err instanceof ApiProblemError
+          ? err.messageVi
+          : 'Không thể áp dụng mã giới thiệu lúc này. Vui lòng kiểm tra lại mã và thử lại.'
+      );
+    } finally {
+      setRedeemingReferral(false);
+    }
   }
 
   async function handleConfirmEndAssignment() {
@@ -494,6 +531,58 @@ export function ClientCoachConnectionSection() {
               </p>
             )}
           </BentoPanel>
+
+          {/* HM-CR-004: Redeem Coach Referral Code for Existing Client (creates PROPOSED only) */}
+          {!activeAssignment && (
+            <BentoPanel variant="base" className="p-5 sm:p-6 space-y-3.5">
+              <div className="space-y-1">
+                <h3 className="text-[15px] font-semibold text-white">
+                  Nhập mã giới thiệu từ Huấn luyện viên
+                </h3>
+                <p className="text-[13px] text-[#A3A3A3] leading-relaxed">
+                  Nếu Huấn luyện viên gửi mã giới thiệu, nhập tại đây để tạo đề xuất kết nối. Bạn
+                  vẫn tự quyết định chấp nhận phân công và bật quyền chia sẻ dữ liệu ở các bước riêng.
+                </p>
+              </div>
+
+              {referralRedeemError && (
+                <StateBanner
+                  kind="error"
+                  title="Không thể áp dụng mã giới thiệu"
+                  message={referralRedeemError}
+                />
+              )}
+
+              <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
+                <div className="flex-1 min-w-0">
+                  <FormField id="client-redeem-referral" label="Mã giới thiệu">
+                    <TextInput
+                      id="client-redeem-referral"
+                      type="text"
+                      autoComplete="off"
+                      value={referralCodeInput}
+                      onChange={(e) => {
+                        setReferralCodeInput(e.target.value);
+                        setReferralRedeemError(null);
+                      }}
+                      placeholder="Dán mã giới thiệu từ Huấn luyện viên..."
+                      disabled={redeemingReferral}
+                      className="font-mono"
+                    />
+                  </FormField>
+                </div>
+                <Button
+                  variant="primary"
+                  size="md"
+                  disabled={!referralCodeInput.trim() || redeemingReferral}
+                  onClick={() => void handleRedeemReferralCode()}
+                  className="shrink-0"
+                >
+                  {redeemingReferral ? 'Đang áp dụng...' : 'Áp dụng mã giới thiệu'}
+                </Button>
+              </div>
+            </BentoPanel>
+          )}
 
           {/* Pending Assignment Proposals */}
           {pendingAssignments.length > 0 && (
