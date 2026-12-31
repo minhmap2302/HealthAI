@@ -122,6 +122,7 @@ export interface AuthResponse {
   tokenType: string;
   expiresInSeconds: number;
   user: UserSummary;
+  proposedAssignmentId?: number | null;
 }
 
 export interface RegisterPayload {
@@ -133,6 +134,7 @@ export interface RegisterPayload {
   coreConsentGranted: boolean;
   aiVisionConsentGranted: boolean;
   policyVersion?: string;
+  referralToken?: string;
 }
 
 export interface LoginPayload {

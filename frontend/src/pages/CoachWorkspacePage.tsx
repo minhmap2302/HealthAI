@@ -13,6 +13,7 @@ import {
   isSessionRevokedError
 } from '../api/authClient';
 import { useAuth } from '../auth/AuthContext';
+import { CoachReferralsPanel } from '../components/CoachReferralsPanel';
 import {
   AccountStatusBadge,
   Badge,
@@ -376,6 +377,9 @@ export function CoachWorkspacePage() {
           </BentoPanel>
         </div>
       </div>
+
+      {/* HM-CR-004 P4: Coach Single-Use Client Referral Invitations */}
+      <CoachReferralsPanel />
     </div>
   );
 }

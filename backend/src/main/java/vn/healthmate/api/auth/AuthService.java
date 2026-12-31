@@ -5,9 +5,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -24,6 +26,7 @@ import vn.healthmate.api.auth.RefreshTokenStore.IssuedRefreshToken;
 import vn.healthmate.api.auth.RefreshTokenStore.RotationResult;
 import vn.healthmate.api.auth.RefreshTokenStore.RotationStatus;
 import vn.healthmate.api.eligibility.AgeEligibilityPolicy;
+import vn.healthmate.api.referral.CoachReferralService;
 
 @Service
 public class AuthService {
@@ -39,6 +42,7 @@ public class AuthService {
     private final LoginRateLimiter loginRateLimiter;
     private final AuthProperties authProperties;
     private final AgeEligibilityPolicy ageEligibilityPolicy;
+    private final CoachReferralService coachReferralService;
     private final Clock clock;
     private final String dummyHash;
 
@@ -51,6 +55,7 @@ public class AuthService {
         LoginRateLimiter loginRateLimiter,
         AuthProperties authProperties,
         AgeEligibilityPolicy ageEligibilityPolicy,
+        CoachReferralService coachReferralService,
         Clock clock
     ) {
         this.userRepository = userRepository;
@@ -61,6 +66,7 @@ public class AuthService {
         this.loginRateLimiter = loginRateLimiter;
         this.authProperties = authProperties;
         this.ageEligibilityPolicy = ageEligibilityPolicy;
+        this.coachReferralService = coachReferralService;
         this.clock = clock;
         this.dummyHash = passwordEncoder.encode("dummy-constant-time-check-only");
     }
@@ -136,6 +142,17 @@ public class AuthService {
         ConsentRecordEntity aiConsent = createConsent(savedUser.getId(), ConsentPurpose.AI_VISION, policyVersion, aiVisionGranted, now);
         consentRecordRepository.saveAll(List.of(coreConsent, aiConsent));
 
+        // Atomic referral redemption inside the same transaction (ADJ-CR4-05)
+        Long proposedAssignmentId = null;
+        if (req.referralToken() != null && !req.referralToken().isBlank()) {
+            proposedAssignmentId = coachReferralService.redeemInsideNewClientRegistration(
+                savedUser,
+                req.referralToken(),
+                UUID.randomUUID().toString(),
+                now.truncatedTo(ChronoUnit.SECONDS)
+            );
+        }
+
         IssuedRefreshToken refresh = refreshTokenStore.issueNewFamily(
             savedUser.getId(),
             now,
@@ -144,7 +161,13 @@ public class AuthService {
         String accessToken = jwtTokenService.issueAccessToken(savedUser.getId(), savedUser.getEmail(), savedUser.getRole());
         log.info("Auth event=REGISTER_SUCCESS userId={} role={}", savedUser.getId(), savedUser.getRole());
         return new AuthSessionResult(
-            new AuthResponse(accessToken, "Bearer", jwtTokenService.getAccessTtlSeconds(), toUserSummary(savedUser, List.of(coreConsent, aiConsent))),
+            new AuthResponse(
+                accessToken,
+                "Bearer",
+                jwtTokenService.getAccessTtlSeconds(),
+                toUserSummary(savedUser, List.of(coreConsent, aiConsent)),
+                proposedAssignmentId
+            ),
             refresh.rawToken()
         );
     }

@@ -24,8 +24,15 @@ public class CoachAssignmentEntity {
     @Column(name = "client_id", nullable = false)
     private Long clientId;
 
-    @Column(name = "assigned_by_admin_id", nullable = false)
+    @Column(name = "assigned_by_admin_id")
     private Long assignedByAdminId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "assignment_source", nullable = false, columnDefinition = "ENUM('ADMIN_PROPOSAL','COACH_REFERRAL')")
+    private AssignmentSource assignmentSource = AssignmentSource.ADMIN_PROPOSAL;
+
+    @Column(name = "referral_invitation_id")
+    private Long referralInvitationId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, columnDefinition = "ENUM('PROPOSED','ACTIVE','DECLINED','ENDED')")
@@ -50,6 +57,10 @@ public class CoachAssignmentEntity {
     public void setClientId(Long clientId) { this.clientId = clientId; }
     public Long getAssignedByAdminId() { return assignedByAdminId; }
     public void setAssignedByAdminId(Long assignedByAdminId) { this.assignedByAdminId = assignedByAdminId; }
+    public AssignmentSource getAssignmentSource() { return assignmentSource; }
+    public void setAssignmentSource(AssignmentSource assignmentSource) { this.assignmentSource = assignmentSource; }
+    public Long getReferralInvitationId() { return referralInvitationId; }
+    public void setReferralInvitationId(Long referralInvitationId) { this.referralInvitationId = referralInvitationId; }
     public AssignmentStatus getStatus() { return status; }
     public void setStatus(AssignmentStatus status) { this.status = status; }
     public Instant getProposedAt() { return proposedAt; }

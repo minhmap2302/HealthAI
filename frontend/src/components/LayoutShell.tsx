@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { resolveUserRole, type UserRole } from '../api/authClient';
 import { useOptionalAuth } from '../auth/AuthContext';
+import { NotificationBell } from './NotificationBell';
 import { BentoNavItem, BrandLogoMark, Button, RoleBadge } from './ui/Primitives';
 
 interface NavEntry {
@@ -25,6 +26,7 @@ const COACH_NAV_ITEMS: readonly NavEntry[] = [
 
 const ADMIN_NAV_ITEMS: readonly NavEntry[] = [
   { to: '/admin/users', label: 'Tài khoản & Coach', icon: '◎' },
+  { to: '/admin/coach-applications', label: 'Duyệt đơn Coach', icon: '✦' },
   { to: '/admin/assignments', label: 'Phân công đồng hành', icon: '⇄' },
   { to: '/admin/foods', label: 'Từ điển món Việt', icon: '☰' }
 ];
@@ -208,6 +210,7 @@ export function LayoutShell({ children, roleVariant }: LayoutShellProps) {
                 onClick={onNavigate}
               />
             ))}
+            <NotificationBell onNavigate={onNavigate} />
           </nav>
 
           <div
